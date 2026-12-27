@@ -14,12 +14,49 @@
         <relationship name="soundEvents" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="SoundEventEntity" inverseName="phase" inverseEntity="SoundEventEntity"/>
     </entity>
     <entity name="SleepSessionEntity" representedClassName="SleepSessionEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="averageNoiseLevel" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="contextTags" optional="YES" attributeType="String" defaultValueString=""/>
         <attribute name="endTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="otherSoundCount" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="possibleApneaCount" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="snoreCount" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="sleepQuality" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="startTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="peakNoiseLevel" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <relationship name="weatherStart" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="WeatherStartSessionEntity" inverseName="session" inverseEntity="WeatherStartSessionEntity"/>
+        <relationship name="weatherEnd" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="WeatherEndSessionEntity" inverseName="session" inverseEntity="WeatherEndSessionEntity"/>
         <relationship name="sleepPhases" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="SleepPhaseEntity" inverseName="session" inverseEntity="SleepPhaseEntity"/>
+    </entity>
+    <entity name="WeatherStartSessionEntity" representedClassName="WeatherStartSessionEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="capturedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="latitude" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="longitude" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="altitudeMeters" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="verticalAccuracyMeters" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="temperatureCelsius" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="apparentTemperatureCelsius" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="humidity" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="pressureMillibars" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="windSpeedKilometersPerHour" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="condition" optional="YES" attributeType="String"/>
+        <attribute name="forecastSummary" optional="YES" attributeType="String"/>
+        <relationship name="session" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="SleepSessionEntity" inverseName="weatherStart" inverseEntity="SleepSessionEntity"/>
+    </entity>
+    <entity name="WeatherEndSessionEntity" representedClassName="WeatherEndSessionEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="capturedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="latitude" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="longitude" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="altitudeMeters" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="verticalAccuracyMeters" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="temperatureCelsius" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="apparentTemperatureCelsius" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="humidity" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="pressureMillibars" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="windSpeedKilometersPerHour" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="condition" optional="YES" attributeType="String"/>
+        <attribute name="forecastSummary" optional="YES" attributeType="String"/>
+        <relationship name="session" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="SleepSessionEntity" inverseName="weatherEnd" inverseEntity="SleepSessionEntity"/>
     </entity>
     <entity name="SoundEventEntity" representedClassName="SoundEventEntity" syncable="YES" codeGenerationType="class">
         <attribute name="averageConfidence" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>

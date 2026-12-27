@@ -109,9 +109,6 @@ struct InsightsView: View {
       let floatArray = Array(UnsafeBufferPointer(start: floatData, count: Int(buffer.frameLength)))
       print("🔊 Samples capturats: \(floatArray.count)")
 
-      //let mfccFeatures = RealTimeSnoreDetector().processSamples(floatArray)
-      
-      //print("✅ MFCCs: \(mfccFeatures)")
 
     } catch {
       print("❌ Error llegint l'àudio: \(error)")

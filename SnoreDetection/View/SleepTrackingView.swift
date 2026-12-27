@@ -36,10 +36,25 @@ struct SleepTrackingView: View {
           
           Text(viewModel.isTracking ? "🔴 Gravació en curs..." : "🟢 Preparat per iniciar")
             .font(.title)
-          
+
+          HStack(spacing: 10) {
+            Image(systemName: "waveform.path.ecg")
+              .foregroundStyle(.orange)
+            Text("Episodis de ronc")
+            Spacer()
+            Text("\(viewModel.snoreCount)")
+              .font(.title2.bold().monospacedDigit())
+              .foregroundStyle(.orange)
+          }
+          .padding()
+          .background(Color.orange.opacity(0.12))
+          .clipShape(RoundedRectangle(cornerRadius: 14))
+          .accessibilityElement(children: .combine)
+          .accessibilityLabel("Episodis de ronc: \(viewModel.snoreCount)")
+
           // 🔊 Info RMS
           VStack(spacing: 12) {
-            Text("🧠 SoundAnalysis:")
+            Text("🧠 Classificador d'àudio:")
             Text(viewModel.soundAnalysisLabel)
               .font(.headline)
               .foregroundColor(.purple)

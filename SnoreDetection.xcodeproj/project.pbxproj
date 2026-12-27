@@ -26,18 +26,16 @@
 		C12A624C30B3022900E87753 /* SnoreEventTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12A624B30B3022900E87753 /* SnoreEventTrackerTests.swift */; };
 		C12A624E30B304FE00E87753 /* SleepContextTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12A624D30B304FE00E87753 /* SleepContextTag.swift */; };
 		C12A625030B304FF00E87753 /* SessionPreparationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12A624F30B304FF00E87753 /* SessionPreparationView.swift */; };
+		C141587830E18DDF00EC9EBF /* WeatherSessionEntity+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C141587730E18DDF00EC9EBF /* WeatherSessionEntity+Extensions.swift */; };
 		C18F155E2D90117F0030810B /* ToastViewModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = C18F155D2D90117F0030810B /* ToastViewModifier.swift */; };
 		C18F15602D90157B0030810B /* ToastViewModifier+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C18F155F2D90157B0030810B /* ToastViewModifier+Extensions.swift */; };
-		C18F15692D91912E0030810B /* SnoreBinary_NoRMS.mlmodel in Sources */ = {isa = PBXBuildFile; fileRef = C18F15682D91912E0030810B /* SnoreBinary_NoRMS.mlmodel */; };
 		C1927F642DAECD400057249A /* SoundSampleRecorderViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1927F632DAECD400057249A /* SoundSampleRecorderViewModel.swift */; };
 		C1927F662DAED0620057249A /* SoundSampleRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1927F652DAED0620057249A /* SoundSampleRecorderView.swift */; };
-		C1A5314E30B2F6D7000E6BD6 /* EISnoreClassifier.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A5314D30B2F6D7000E6BD6 /* EISnoreClassifier.mm */; };
 		C1A98B722D8AEFB100188959 /* SleepPahseEntity+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A98B712D8AEFB100188959 /* SleepPahseEntity+Extensions.swift */; };
 		C1A98B742D8AF01D00188959 /* SleepSessionEntity+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A98B732D8AF01D00188959 /* SleepSessionEntity+Extensions.swift */; };
 		C1A98B762D8AF2F500188959 /* SnoringAvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A98B752D8AF2F500188959 /* SnoringAvatarView.swift */; };
 		C1AA1DCE2D8D701900B523A2 /* AudioRecorderManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1AA1DCD2D8D701900B523A2 /* AudioRecorderManager.swift */; };
 		C1AA1DD12D8D7EDE00B523A2 /* SleepTrackingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1AA1DD02D8D7EDE00B523A2 /* SleepTrackingViewModel.swift */; };
-		C1AA1DD32D8D8B5600B523A2 /* RealTimeSnoreDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1AA1DD22D8D8B5600B523A2 /* RealTimeSnoreDetector.swift */; };
 		C1AA1DD72D8EEB4300B523A2 /* TrackingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1AA1DD62D8EEB4300B523A2 /* TrackingViewModel.swift */; };
 		C1AA1DDD2D8F349D00B523A2 /* Toast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1AA1DDC2D8F349D00B523A2 /* Toast.swift */; };
 		C1AA1DDF2D8F351400B523A2 /* ToastManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1AA1DDE2D8F351400B523A2 /* ToastManager.swift */; };
@@ -50,6 +48,11 @@
 		C1E241F330E06223002820E4 /* SnoreDetectionLiveActivityExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C1E241E130E06222002820E4 /* SnoreDetectionLiveActivityExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C1E241FA30E0624E002820E4 /* SnoreLiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E241F930E0624E002820E4 /* SnoreLiveActivityAttributes.swift */; };
 		C1E241FE30E116BA002820E4 /* HealthKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E241FD30E116BA002820E4 /* HealthKitManager.swift */; };
+		C1E2420030E146A3002820E4 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E241FF30E146A3002820E4 /* LiveActivityManager.swift */; };
+		C1E2420230E15C2F002820E4 /* YAMNetClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E2420130E15C2F002820E4 /* YAMNetClassifier.swift */; };
+		C1E2420430E15E13002820E4 /* YAMNet 2.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = C1E2420330E15E13002820E4 /* YAMNet 2.mlpackage */; };
+		C1E2421E30E1724E002820E4 /* YAMNetClassCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E2421D30E1724E002820E4 /* YAMNetClassCatalog.swift */; };
+		C1E2422030E1747C002820E4 /* LocationWeatherManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E2421F30E1747C002820E4 /* LocationWeatherManager.swift */; };
 		C1FBF9B62D888F7200AAC9CF /* PushNotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1FBF9B52D888F7200AAC9CF /* PushNotificationManager.swift */; };
 		C1FBF9B82D889D7600AAC9CF /* SleepTrackingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1FBF9B72D889D7600AAC9CF /* SleepTrackingView.swift */; };
 		C1FBF9BA2D889D9200AAC9CF /* SleepHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1FBF9B92D889D9200AAC9CF /* SleepHistoryView.swift */; };
@@ -124,20 +127,16 @@
 		C12A624B30B3022900E87753 /* SnoreEventTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoreEventTrackerTests.swift; sourceTree = "<group>"; };
 		C12A624D30B304FE00E87753 /* SleepContextTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepContextTag.swift; sourceTree = "<group>"; };
 		C12A624F30B304FF00E87753 /* SessionPreparationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionPreparationView.swift; sourceTree = "<group>"; };
+		C141587730E18DDF00EC9EBF /* WeatherSessionEntity+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WeatherSessionEntity+Extensions.swift"; sourceTree = "<group>"; };
 		C18F155D2D90117F0030810B /* ToastViewModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastViewModifier.swift; sourceTree = "<group>"; };
 		C18F155F2D90157B0030810B /* ToastViewModifier+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ToastViewModifier+Extensions.swift"; sourceTree = "<group>"; };
-		C18F15682D91912E0030810B /* SnoreBinary_NoRMS.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = SnoreBinary_NoRMS.mlmodel; sourceTree = "<group>"; };
 		C1927F632DAECD400057249A /* SoundSampleRecorderViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSampleRecorderViewModel.swift; sourceTree = "<group>"; };
 		C1927F652DAED0620057249A /* SoundSampleRecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSampleRecorderView.swift; sourceTree = "<group>"; };
-		C1A5314A30B2F6D6000E6BD6 /* SnoreDetection-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SnoreDetection-Bridging-Header.h"; sourceTree = "<group>"; };
-		C1A5314C30B2F6D6000E6BD6 /* EISnoreClassifier.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EISnoreClassifier.h; sourceTree = "<group>"; };
-		C1A5314D30B2F6D7000E6BD6 /* EISnoreClassifier.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EISnoreClassifier.mm; sourceTree = "<group>"; };
 		C1A98B712D8AEFB100188959 /* SleepPahseEntity+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SleepPahseEntity+Extensions.swift"; sourceTree = "<group>"; };
 		C1A98B732D8AF01D00188959 /* SleepSessionEntity+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SleepSessionEntity+Extensions.swift"; sourceTree = "<group>"; };
 		C1A98B752D8AF2F500188959 /* SnoringAvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoringAvatarView.swift; sourceTree = "<group>"; };
 		C1AA1DCD2D8D701900B523A2 /* AudioRecorderManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorderManager.swift; sourceTree = "<group>"; };
 		C1AA1DD02D8D7EDE00B523A2 /* SleepTrackingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepTrackingViewModel.swift; sourceTree = "<group>"; };
-		C1AA1DD22D8D8B5600B523A2 /* RealTimeSnoreDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealTimeSnoreDetector.swift; sourceTree = "<group>"; };
 		C1AA1DD62D8EEB4300B523A2 /* TrackingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingViewModel.swift; sourceTree = "<group>"; };
 		C1AA1DDC2D8F349D00B523A2 /* Toast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Toast.swift; sourceTree = "<group>"; };
 		C1AA1DDE2D8F351400B523A2 /* ToastManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastManager.swift; sourceTree = "<group>"; };
@@ -150,6 +149,11 @@
 		C1E241E530E06222002820E4 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 		C1E241F930E0624E002820E4 /* SnoreLiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoreLiveActivityAttributes.swift; sourceTree = "<group>"; };
 		C1E241FD30E116BA002820E4 /* HealthKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitManager.swift; sourceTree = "<group>"; };
+		C1E241FF30E146A3002820E4 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
+		C1E2420130E15C2F002820E4 /* YAMNetClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YAMNetClassifier.swift; sourceTree = "<group>"; };
+		C1E2420330E15E13002820E4 /* YAMNet 2.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = "YAMNet 2.mlpackage"; sourceTree = "<group>"; };
+		C1E2421D30E1724E002820E4 /* YAMNetClassCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YAMNetClassCatalog.swift; sourceTree = "<group>"; };
+		C1E2421F30E1747C002820E4 /* LocationWeatherManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationWeatherManager.swift; sourceTree = "<group>"; };
 		C1FBF9B52D888F7200AAC9CF /* PushNotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationManager.swift; sourceTree = "<group>"; };
 		C1FBF9B72D889D7600AAC9CF /* SleepTrackingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepTrackingView.swift; sourceTree = "<group>"; };
 		C1FBF9B92D889D9200AAC9CF /* SleepHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepHistoryView.swift; sourceTree = "<group>"; };
@@ -251,8 +255,6 @@
 				C108BD4C2D8830E6004FAEF0 /* Info.plist */,
 				C108BD482D8830E6004FAEF0 /* SnoreDetection.xcdatamodeld */,
 				C108BD432D8830E6004FAEF0 /* Preview Content */,
-				C1A5314A30B2F6D6000E6BD6 /* SnoreDetection-Bridging-Header.h */,
-				C1A5314B30B2F6D6000E6BD6 /* EdgeImpulse */,
 			);
 			path = SnoreDetection;
 			sourceTree = "<group>";
@@ -296,6 +298,9 @@
 				C1FBF9B52D888F7200AAC9CF /* PushNotificationManager.swift */,
 				C1FBF9C52D88B4B000AAC9CF /* CloudKitManager.swift */,
 				C1E241F930E0624E002820E4 /* SnoreLiveActivityAttributes.swift */,
+				C1E241FF30E146A3002820E4 /* LiveActivityManager.swift */,
+				C1E2420130E15C2F002820E4 /* YAMNetClassifier.swift */,
+				C1E2421F30E1747C002820E4 /* LocationWeatherManager.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -342,6 +347,7 @@
 				C12A624D30B304FE00E87753 /* SleepContextTag.swift */,
 				C1E241D930DFCBC0002820E4 /* SoundCategory.swift */,
 				C1E241DB30DFCC5F002820E4 /* PossibleApneaTracker.swift */,
+				C1E2421D30E1724E002820E4 /* YAMNetClassCatalog.swift */,
 			);
 			path = Model;
 			sourceTree = "<group>";
@@ -349,27 +355,19 @@
 		C18F15612D9026850030810B /* MLModels */ = {
 			isa = PBXGroup;
 			children = (
-				C18F15682D91912E0030810B /* SnoreBinary_NoRMS.mlmodel */,
 			);
 			path = MLModels;
-			sourceTree = "<group>";
-		};
-		C1A5314B30B2F6D6000E6BD6 /* EdgeImpulse */ = {
-			isa = PBXGroup;
-			children = (
-				C1A5314C30B2F6D6000E6BD6 /* EISnoreClassifier.h */,
-				C1A5314D30B2F6D7000E6BD6 /* EISnoreClassifier.mm */,
-			);
-			path = EdgeImpulse;
 			sourceTree = "<group>";
 		};
 		C1A98B702D8AEF8500188959 /* Extensions */ = {
 			isa = PBXGroup;
 			children = (
 				C1A98B712D8AEFB100188959 /* SleepPahseEntity+Extensions.swift */,
+				C1E2420330E15E13002820E4 /* YAMNet 2.mlpackage */,
 				C1A98B732D8AF01D00188959 /* SleepSessionEntity+Extensions.swift */,
 				C128ADA22D8B1D0400486627 /* UserDefaults+Extensions.swift */,
 				C18F155F2D90157B0030810B /* ToastViewModifier+Extensions.swift */,
+				C141587730E18DDF00EC9EBF /* WeatherSessionEntity+Extensions.swift */,
 			);
 			path = Extensions;
 			sourceTree = "<group>";
@@ -379,7 +377,6 @@
 			children = (
 				C1FBF9C12D88B41200AAC9CF /* SleepDataManager.swift */,
 				C1AA1DCD2D8D701900B523A2 /* AudioRecorderManager.swift */,
-				C1AA1DD22D8D8B5600B523A2 /* RealTimeSnoreDetector.swift */,
 				C1AA1DDE2D8F351400B523A2 /* ToastManager.swift */,
 				C1E241FD30E116BA002820E4 /* HealthKitManager.swift */,
 			);
@@ -560,12 +557,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C141587830E18DDF00EC9EBF /* WeatherSessionEntity+Extensions.swift in Sources */,
 				C1DCA2052D8C1EE80006A46C /* SleepSessionDetailView.swift in Sources */,
 				C108BD472D8830E6004FAEF0 /* Persistence.swift in Sources */,
 				C108BD762D884E5C004FAEF0 /* TrackingView.swift in Sources */,
 				C108BD742D884CA4004FAEF0 /* AppState.swift in Sources */,
 				C108BD4A2D8830E6004FAEF0 /* SnoreDetection.xcdatamodeld in Sources */,
 				C128ADA32D8B1D0400486627 /* UserDefaults+Extensions.swift in Sources */,
+				C1E2421E30E1724E002820E4 /* YAMNetClassCatalog.swift in Sources */,
 				C1FBF9C62D88B4B000AAC9CF /* CloudKitManager.swift in Sources */,
 				C1A98B742D8AF01D00188959 /* SleepSessionEntity+Extensions.swift in Sources */,
 				C1E241DC30DFCC5F002820E4 /* PossibleApneaTracker.swift in Sources */,
@@ -576,13 +575,15 @@
 				C18F155E2D90117F0030810B /* ToastViewModifier.swift in Sources */,
 				C1AA1DDF2D8F351400B523A2 /* ToastManager.swift in Sources */,
 				C18F15602D90157B0030810B /* ToastViewModifier+Extensions.swift in Sources */,
-				C1A5314E30B2F6D7000E6BD6 /* EISnoreClassifier.mm in Sources */,
+				C1E2420030E146A3002820E4 /* LiveActivityManager.swift in Sources */,
 				C12A624A30B301BE00E87753 /* SnoreEventTracker.swift in Sources */,
 				C108BD3E2D8830E4004FAEF0 /* SnoreDetectionApp.swift in Sources */,
 				C124C19D2DB39792000D804F /* SleepClockSelector.swift in Sources */,
 				C1927F642DAECD400057249A /* SoundSampleRecorderViewModel.swift in Sources */,
 				C12A625030B304FF00E87753 /* SessionPreparationView.swift in Sources */,
+				C1E2420230E15C2F002820E4 /* YAMNetClassifier.swift in Sources */,
 				C1AA1DCE2D8D701900B523A2 /* AudioRecorderManager.swift in Sources */,
+				C1E2420430E15E13002820E4 /* YAMNet 2.mlpackage in Sources */,
 				C1FBF9B62D888F7200AAC9CF /* PushNotificationManager.swift in Sources */,
 				C108BD7B2D884F90004FAEF0 /* LoginView.swift in Sources */,
 				C1AA1DD12D8D7EDE00B523A2 /* SleepTrackingViewModel.swift in Sources */,
@@ -594,14 +595,13 @@
 				C1E241DA30DFCBC0002820E4 /* SoundCategory.swift in Sources */,
 				C1FBF9B82D889D7600AAC9CF /* SleepTrackingView.swift in Sources */,
 				C1FBF9C02D889DD100AAC9CF /* ProfileView.swift in Sources */,
-				C1AA1DD32D8D8B5600B523A2 /* RealTimeSnoreDetector.swift in Sources */,
 				C12A624E30B304FE00E87753 /* SleepContextTag.swift in Sources */,
 				C1E241D830DFC614002820E4 /* SnoreCloudBanner.swift in Sources */,
 				C1E241FE30E116BA002820E4 /* HealthKitManager.swift in Sources */,
 				C1A98B722D8AEFB100188959 /* SleepPahseEntity+Extensions.swift in Sources */,
 				C1927F662DAED0620057249A /* SoundSampleRecorderView.swift in Sources */,
+				C1E2422030E1747C002820E4 /* LocationWeatherManager.swift in Sources */,
 				C1FBF9BE2D889DBB00AAC9CF /* SettingsView.swift in Sources */,
-				C18F15692D91912E0030810B /* SnoreBinary_NoRMS.mlmodel in Sources */,
 				C1AA1DD72D8EEB4300B523A2 /* TrackingViewModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -783,13 +783,11 @@
 				DEVELOPMENT_TEAM = A83FZ3K22Q;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/Vendor/EdgeImpulseSnore/include",
-				);
 				INFOPLIST_FILE = SnoreDetection/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ronquera;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Les dades de salut es processen només al dispositiu per analitzar les fases del son, la freqüència cardíaca i la qualitat dels roncs.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SnoreDetection necesita acceder al micrófono para analizar los sonidos durante el sueño.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "La ubicació s'utilitza per obtenir el temps i l'entorn de la sessió de son.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "El micròfon s'utilitza durant la sessió per detectar roncs i altres sons del son.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -801,21 +799,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				OTHER_CPLUSPLUSFLAGS = (
-					"$(inherited)",
-					"-DEI_PORTING_POSIX=1",
-					"-DEI_CLASSIFIER_TFLITE_ENABLE_CMSIS_NN=0",
-					"-DEIDSP_USE_CMSIS_DSP=0",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-force_load",
-					"$(SRCROOT)/Vendor/EdgeImpulseSnore/lib/libEdgeImpulseSnore.a",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = ari.SnoreDetection;
+				PRODUCT_BUNDLE_IDENTIFIER = bim.SnoreDetection;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "SnoreDetection/SnoreDetection-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -833,13 +819,11 @@
 				DEVELOPMENT_TEAM = A83FZ3K22Q;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/Vendor/EdgeImpulseSnore/include",
-				);
 				INFOPLIST_FILE = SnoreDetection/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ronquera;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Les dades de salut es processen només al dispositiu per analitzar les fases del son, la freqüència cardíaca i la qualitat dels roncs.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SnoreDetection necesita acceder al micrófono para analizar los sonidos durante el sueño.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "La ubicació s'utilitza per obtenir el temps i l'entorn de la sessió de son.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "El micròfon s'utilitza durant la sessió per detectar roncs i altres sons del son.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -851,21 +835,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				OTHER_CPLUSPLUSFLAGS = (
-					"$(inherited)",
-					"-DEI_PORTING_POSIX=1",
-					"-DEI_CLASSIFIER_TFLITE_ENABLE_CMSIS_NN=0",
-					"-DEIDSP_USE_CMSIS_DSP=0",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-force_load",
-					"$(SRCROOT)/Vendor/EdgeImpulseSnore/lib/libEdgeImpulseSnore.a",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = ari.SnoreDetection;
+				PRODUCT_BUNDLE_IDENTIFIER = bim.SnoreDetection;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "SnoreDetection/SnoreDetection-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -973,7 +945,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ari.SnoreDetection.LiveActivity;
+				PRODUCT_BUNDLE_IDENTIFIER = bim.SnoreDetection.LiveActivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
@@ -1014,7 +986,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ari.SnoreDetection.LiveActivity;
+				PRODUCT_BUNDLE_IDENTIFIER = bim.SnoreDetection.LiveActivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;

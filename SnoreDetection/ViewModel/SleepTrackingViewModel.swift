@@ -26,9 +26,6 @@ class SleepTrackingViewModel: ObservableObject {
   @Published var snoreBannerSequence = 0
   @Published var snoreBannerConfidence: Double = 0.0
 
-  private let soundAnalyzer = RealTimeSnoreDetector()
-  private var lastLiveActivityUpdate = Date.distantPast
-  private var liveActivityID: String?
   private var audioEngine: AVAudioEngine?
   private var inputNode: AVAudioInputNode?
   private var hasInstalledTap = false
@@ -44,9 +41,11 @@ class SleepTrackingViewModel: ObservableObject {
   private var rmsMeasurementCount = 0
   private var latestRMS: Float = 0
   private var lastBannerTime = Date.distantPast
+  private var lastSnoringClassificationTime = Date.distantPast
+  private var snoreBannerEpisodeActive = false
   private let bannerCooldown: TimeInterval = 1
-  private let analysisQueue = DispatchQueue(label: "SnoreDetection.EdgeImpulseAnalysis", qos: .userInitiated)
-  private let soundAnalysisQueue = DispatchQueue(label: "SnoreDetection.SoundAnalysis", qos: .userInitiated)
+  private let snoreEpisodeGap: TimeInterval = 3
+  private let analysisQueue = DispatchQueue(label: "SnoreDetection.ModelAnalysis", qos: .userInitiated)
   private let snoreEventTracker = SnoreEventTracker()
   private let possibleApneaTracker = PossibleApneaTracker()
   private var completedSnoreEvents: [SnoreEventSummary] = []
@@ -54,15 +53,19 @@ class SleepTrackingViewModel: ObservableObject {
   private var finalizedSnoreEventCount = 0
   private let eventMergeWindow: TimeInterval = 3.0
   private let modelSampleRate: Double = 48_000
+  private let yamNetClassifier = YAMNetClassifier()
   private let sleepDataManager: SleepDataManager
   private let toastManager: ToastManager
+  private let locationWeatherManager = LocationWeatherManager.shared
+  private var currentSessionID: UUID?
 
   init(sleepDataManager: SleepDataManager, toastManager: ToastManager) {
     self.sleepDataManager = sleepDataManager
     self.toastManager = toastManager
 
-    soundAnalyzer.onClassification = { [weak self] label, confidence in
+    yamNetClassifier.onClassification = { [weak self] label, confidence in
       guard let self else { return }
+      let timestamp = Date()
 
       DispatchQueue.main.async {
         self.soundAnalysisLabel = label
@@ -73,13 +76,7 @@ class SleepTrackingViewModel: ObservableObject {
         }
       }
 
-      self.analysisQueue.async {
-        self.consumeSoundAnalysisClassification(
-          label: label,
-          confidence: confidence,
-          timestamp: Date()
-        )
-      }
+      self.consumeAudioClassification(label: label, confidence: confidence, timestamp: timestamp)
     }
 
     registerAudioNotifications()
@@ -121,6 +118,16 @@ class SleepTrackingViewModel: ObservableObject {
         self?.restartAudioIfNeeded(reason: "reinici dels serveis multimèdia")
       }
     )
+
+    audioNotificationTokens.append(
+      center.addObserver(
+        forName: .AVAudioEngineConfigurationChange,
+        object: nil,
+        queue: .main
+      ) { [weak self] _ in
+        self?.restartAudioIfNeeded(reason: "canvi de configuració de AVAudioEngine")
+      }
+    )
   }
 
   private func handleAudioInterruption(_ notification: Notification) {
@@ -145,34 +152,13 @@ class SleepTrackingViewModel: ObservableObject {
   func handleScenePhaseChange() {
     guard isTracking else { return }
 
-    if audioEngine?.isRunning == true {
-      restartSoundAnalysis(reason: "retorn al primer pla")
-    } else {
-      restartAudioIfNeeded(reason: "retorn al primer pla")
-    }
-  }
-
-  private func restartSoundAnalysis(reason: String) {
-    guard isTracking, !isRestartingAudio, let inputNode else { return }
-
-    let format = inputNode.outputFormat(forBus: 0)
-    guard format.sampleRate > 0, format.channelCount > 0 else { return }
-
-    isRestartingAudio = true
-    defer { isRestartingAudio = false }
-
-    do {
-      try soundAnalyzer.start(format: format)
-      print("SoundAnalysis reiniciat: \\(reason)")
-    } catch {
-      print("No s'ha pogut reiniciar SoundAnalysis: \\(error.localizedDescription)")
-    }
+    restartAudioIfNeeded(reason: "retorn al primer pla")
   }
 
   private func restartAudioIfNeeded(reason: String) {
     guard isTracking, !isRestartingAudio else { return }
     guard audioEngine?.isRunning != true else {
-      restartSoundAnalysis(reason: reason)
+      print("L'AVAudioEngine ja està actiu: \\(reason)")
       return
     }
 
@@ -203,18 +189,27 @@ class SleepTrackingViewModel: ObservableObject {
     rollingSamples.removeAll(keepingCapacity: true)
     samplesSinceAnalysis = 0
     lastBannerTime = .distantPast
+    lastSnoringClassificationTime = .distantPast
+    snoreBannerEpisodeActive = false
     analysisQueue.sync {
       snoreEventTracker.reset()
       completedSnoreEvents.removeAll(keepingCapacity: true)
       pendingCompletedSnoreEvent = nil
     }
-    if #available(iOS 16.2, *), liveActivityID != nil {
-      endLiveActivity()
-    }
     startAudioEngine()
 
     if isTracking {
       sleepDataManager.startNewSession(tags: tags)
+      if let sessionID = sleepDataManager.currentSession?.id {
+        currentSessionID = sessionID
+        Task { @MainActor [weak self] in
+          guard let self else { return }
+          if let snapshot = await self.locationWeatherManager.captureSnapshot(phase: .start) {
+            self.sleepDataManager.saveWeatherSnapshot(snapshot, for: sessionID)
+            SessionEnvironmentStore.save(snapshot, for: sessionID)
+          }
+        }
+      }
       if #available(iOS 16.2, *) {
         startLiveActivity()
       }
@@ -224,6 +219,7 @@ class SleepTrackingViewModel: ObservableObject {
   @MainActor
   func stopTracking() {
     let wasTracking = isTracking
+    let sessionID = currentSessionID ?? sleepDataManager.currentSession?.id
     isTracking = false
     stopAudioEngine()
 
@@ -245,7 +241,23 @@ class SleepTrackingViewModel: ObservableObject {
         recordPossibleApneaEvent(possibleApneaEvent)
       }
       events.forEach(sleepDataManager.addSnoreEvent)
+      sleepDataManager.updateCurrentSessionSummary(
+        snoreCount: events.count,
+        possibleApneaCount: possibleApneaCount,
+        averageNoiseLevel: Double(averageRMS),
+        peakNoiseLevel: Double(currentRMS)
+      )
       sleepDataManager.endCurrentSession()
+      if let sessionID {
+        Task { @MainActor [weak self] in
+          guard let self else { return }
+          if let snapshot = await self.locationWeatherManager.captureSnapshot(phase: .end) {
+            self.sleepDataManager.saveWeatherSnapshot(snapshot, for: sessionID)
+            SessionEnvironmentStore.save(snapshot, for: sessionID)
+          }
+        }
+      }
+      currentSessionID = nil
       if #available(iOS 16.2, *) {
         endLiveActivity()
       }
@@ -257,7 +269,7 @@ class SleepTrackingViewModel: ObservableObject {
 
     let audioSession = AVAudioSession.sharedInstance()
     do {
-      try audioSession.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothHFP])
+      try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
       try audioSession.setPreferredSampleRate(modelSampleRate)
       try audioSession.setActive(true)
     } catch {
@@ -283,16 +295,17 @@ class SleepTrackingViewModel: ObservableObject {
     sampleRate = format.sampleRate
 
     do {
-      try soundAnalyzer.start(format: format)
+      try yamNetClassifier.start()
     } catch {
-      print("No se pudo iniciar SoundAnalysis: \\(error.localizedDescription)")
+      print("YAMNet no disponible: \\(error.localizedDescription)")
     }
 
-    input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, time in
-      self.soundAnalysisQueue.async {
-        self.soundAnalyzer.analyze(buffer, atAudioFramePosition: time.sampleTime)
-      }
+    input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+      guard let self else { return }
       self.processAudioBuffer(buffer)
+      self.analysisQueue.async {
+        self.yamNetClassifier.analyze(buffer)
+      }
     }
     hasInstalledTap = true
 
@@ -313,14 +326,13 @@ class SleepTrackingViewModel: ObservableObject {
   }
 
   private func stopAudioEngine() {
-    soundAnalyzer.stop()
-
     if hasInstalledTap, let inputNode {
       inputNode.removeTap(onBus: 0)
       hasInstalledTap = false
     }
 
     audioEngine?.stop()
+    yamNetClassifier.stop()
     audioEngine = nil
     inputNode = nil
     print("Monitoritzacio aturada")
@@ -345,96 +357,10 @@ class SleepTrackingViewModel: ObservableObject {
       }
     }
 
-    // Els esdeveniments es generen a partir de les classificacions de SoundAnalysis.
-    // Aquest buffer només actualitza el nivell RMS de la interfície.
+    // El buffer també es passa al classificador YAMNet en una cua serial separada.
   }
 
-  private func runSnoreAnalysis(
-    samples: [Float],
-    rms: Float,
-    timestamp: Date
-  ) {
-    let normalizedSamples = resampleForModel(samples)
-    guard normalizedSamples.count == Int(modelSampleRate) else {
-      print("Nombre de mostres incorrecte per Edge Impulse: \(normalizedSamples.count)")
-      return
-    }
-
-    // Edge Impulse trained the MFE pipeline with PCM16-scale audio. AVAudioEngine
-    // supplies normalized floats, so restore the scale used by the training data.
-    var modelSamples = [Float](repeating: 0, count: normalizedSamples.count)
-    var pcmScale: Float = 32_768
-    vDSP_vsmul(
-      normalizedSamples,
-      1,
-      &pcmScale,
-      &modelSamples,
-      1,
-      vDSP_Length(normalizedSamples.count)
-    )
-
-    var lowerBound: Float = -32_768
-    var upperBound: Float = 32_767
-    vDSP_vclip(
-      modelSamples,
-      1,
-      &lowerBound,
-      &upperBound,
-      &modelSamples,
-      1,
-      vDSP_Length(modelSamples.count)
-    )
-
-    let peakPCM = modelSamples.reduce(Float.zero) { max($0, abs($1)) }
-    print(
-      "Inici analisi Edge Impulse de \(modelSamples.count) mostres a 48 kHz, " +
-      "pic PCM16=\(peakPCM)"
-    )
-    let prediction = modelSamples.withUnsafeBufferPointer { buffer in
-      EISnoreClassify(buffer.baseAddress, buffer.count)
-    }
-
-    guard prediction.success else {
-      print("Error Edge Impulse: \(prediction.errorCode)")
-      return
-    }
-
-    handlePrediction(
-      timestamp: timestamp,
-      snoringProbability: Double(prediction.snoringConfidence),
-      rms: rms
-    )
-
-    let isSnore = prediction.isSnore
-    let confidence = isSnore
-      ? prediction.snoringConfidence
-      : prediction.noSnoringConfidence
-    let label = isSnore ? "Snoring" : "No Snoring"
-    print(
-      "Prediccio Edge Impulse: \(label), " +
-      "snoring=\(prediction.snoringConfidence), " +
-      "noSnoring=\(prediction.noSnoringConfidence)"
-    )
-
-    guard Date().timeIntervalSince(lastBannerTime) >= bannerCooldown else {
-      return
-    }
-    lastBannerTime = Date()
-
-    let percentage = Int((confidence * 100).rounded())
-    let message = isSnore
-      ? "Ronc detectat (\(percentage)% de confiança)"
-      : "No sembla un ronc (\(percentage)% de confiança)"
-
-    DispatchQueue.main.async {
-      self.toastManager.show(
-        message: message,
-        type: isSnore ? .error : .success
-      )
-    }
-  }
-
-  private func consumeSoundAnalysisClassification(
+  private func consumeAudioClassification(
     label: String,
     confidence: Double,
     timestamp: Date
@@ -449,17 +375,31 @@ class SleepTrackingViewModel: ObservableObject {
       }
     }
 
-    let isSnoring = label.localizedCaseInsensitiveContains("snor")
+    let isSnoring = label.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare("snoring") == .orderedSame
     let snoringProbability = isSnoring ? confidence : 0.0
 
-    if isSnoring,
-       confidence >= 0.6,
-       timestamp.timeIntervalSince(lastBannerTime) >= bannerCooldown {
-      lastBannerTime = timestamp
-      DispatchQueue.main.async { [weak self] in
-        self?.snoreBannerConfidence = confidence
-        self?.snoreBannerSequence += 1
+    if isSnoring, confidence >= 0.6 {
+      let gapSincePreviousSnore = timestamp.timeIntervalSince(lastSnoringClassificationTime)
+      let startsNewEpisode = !snoreBannerEpisodeActive || gapSincePreviousSnore >= snoreEpisodeGap
+
+      lastSnoringClassificationTime = timestamp
+      snoreBannerEpisodeActive = true
+
+      if startsNewEpisode, timestamp.timeIntervalSince(lastBannerTime) >= bannerCooldown {
+        lastBannerTime = timestamp
+        DispatchQueue.main.async { [weak self] in
+          guard let self else { return }
+          self.snoreBannerConfidence = confidence
+          self.snoreBannerSequence += 1
+          self.snoreCount += 1
+          if #available(iOS 16.2, *) {
+            self.updateLiveActivityIfNeeded(force: true)
+          }
+        }
       }
+    } else if snoreBannerEpisodeActive,
+              timestamp.timeIntervalSince(lastSnoringClassificationTime) >= snoreEpisodeGap {
+      snoreBannerEpisodeActive = false
     }
 
     let sample = SnorePredictionSample(
@@ -489,22 +429,6 @@ class SleepTrackingViewModel: ObservableObject {
     }
   }
 
-  // Compatibilitat temporal amb l'antic detector mentre retirem Edge Impulse.
-  private func handlePrediction(
-    timestamp: Date,
-    snoringProbability: Double,
-    rms: Float
-  ) {
-    let sample = SnorePredictionSample(
-      timestamp: timestamp,
-      snoringProbability: snoringProbability,
-      rms: Double(rms)
-    )
-
-    guard let event = snoreEventTracker.consume(sample) else { return }
-    queueCompletedSnoreEvent(event)
-  }
-
   @MainActor
   private func recordPossibleApneaEvent(_ event: PossibleApneaEvent) {
     possibleApneaCount += 1
@@ -522,19 +446,17 @@ class SleepTrackingViewModel: ObservableObject {
   }
 
   private func queueCompletedSnoreEvent(_ event: SnoreEventSummary) {
-    guard let pendingEvent = pendingCompletedSnoreEvent else {
+    if let pendingEvent = pendingCompletedSnoreEvent {
+      let gap = event.startTime.timeIntervalSince(pendingEvent.endTime)
+      if gap >= 0, gap <= eventMergeWindow {
+        pendingCompletedSnoreEvent = mergeSnoreEvents(pendingEvent, event)
+      } else {
+        appendFinalizedSnoreEvent(pendingEvent)
+        pendingCompletedSnoreEvent = event
+      }
+    } else {
       pendingCompletedSnoreEvent = event
-      return
     }
-
-    let gap = event.startTime.timeIntervalSince(pendingEvent.endTime)
-    guard gap >= 0, gap <= eventMergeWindow else {
-      appendFinalizedSnoreEvent(pendingEvent)
-      pendingCompletedSnoreEvent = event
-      return
-    }
-
-    pendingCompletedSnoreEvent = mergeSnoreEvents(pendingEvent, event)
   }
 
   private func mergeSnoreEvents(
@@ -570,84 +492,32 @@ class SleepTrackingViewModel: ObservableObject {
   @available(iOS 16.2, *)
   @MainActor
   private func startLiveActivity() {
-    guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-      print("Live Activity no està autoritzada")
-      return
-    }
-
-    let startDate = Date()
-    lastLiveActivityUpdate = .distantPast
-    let attributes = SnoreLiveActivityAttributes(sessionStart: startDate)
-    let content = ActivityContent(
-      state: makeLiveActivityState(),
-      staleDate: startDate.addingTimeInterval(60)
+    LiveActivityManager.shared.start(
+      sessionStart: Date(),
+      state: makeLiveActivityState()
     )
-
-    do {
-      let activity = try Activity.request(
-        attributes: attributes,
-        content: content,
-        pushType: nil
-      )
-      liveActivityID = activity.id
-      print("Live Activity iniciada: \\(activity.id)")
-    } catch {
-      liveActivityID = nil
-      print("No s'ha pogut iniciar la Live Activity: \\(error.localizedDescription)")
-    }
   }
 
   @available(iOS 16.2, *)
   @MainActor
   private func updateLiveActivityIfNeeded(force: Bool = false) {
-    guard
-      let liveActivityID,
-      let liveActivity = Activity<SnoreLiveActivityAttributes>.activities.first(where: { $0.id == liveActivityID })
-    else {
-      return
-    }
-    let now = Date()
-    guard force || now.timeIntervalSince(lastLiveActivityUpdate) >= 15 else { return }
-    lastLiveActivityUpdate = now
-
-    let content = ActivityContent(
+    LiveActivityManager.shared.update(
       state: makeLiveActivityState(),
-      staleDate: now.addingTimeInterval(60)
+      force: force
     )
-    Task {
-      await liveActivity.update(content)
-    }
   }
 
   @available(iOS 16.2, *)
   @MainActor
   private func endLiveActivity() {
-    guard
-      let liveActivityID,
-      let liveActivity = Activity<SnoreLiveActivityAttributes>.activities.first(where: { $0.id == liveActivityID })
-    else {
-      self.liveActivityID = nil
-      return
-    }
-
-    self.liveActivityID = nil
-    let content = ActivityContent(
-      state: makeLiveActivityState(),
-      staleDate: nil
-    )
-    Task {
-      await liveActivity.end(content, dismissalPolicy: .immediate)
-    }
+    LiveActivityManager.shared.end(state: makeLiveActivityState())
   }
 
   @available(iOS 16.2, *)
   @MainActor
   private func makeLiveActivityState() -> SnoreLiveActivityAttributes.ContentState {
-    let currentSnoreCount = analysisQueue.sync {
-      finalizedSnoreEventCount + (pendingCompletedSnoreEvent == nil ? 0 : 1)
-    }
     return SnoreLiveActivityAttributes.ContentState(
-      snoreCount: currentSnoreCount,
+      snoreCount: snoreCount,
       backgroundNoise: Double(averageRMS),
       latestSound: soundAnalysisLabel,
       possibleApneaCount: possibleApneaCount,

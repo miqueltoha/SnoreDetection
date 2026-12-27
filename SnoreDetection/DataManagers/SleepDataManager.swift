@@ -45,6 +45,48 @@ final class SleepDataManager: ObservableObject {
         }
     }
 
+    func updateCurrentSessionSummary(
+        snoreCount: Int,
+        possibleApneaCount: Int,
+        averageNoiseLevel: Double,
+        peakNoiseLevel: Double,
+        otherSoundCount: Int = 0
+    ) {
+        guard let session = currentSession else { return }
+
+        session.snoreCount = Int32(snoreCount)
+        session.possibleApneaCount = Int32(possibleApneaCount)
+        session.otherSoundCount = Int32(otherSoundCount)
+        session.averageNoiseLevel = averageNoiseLevel
+        session.peakNoiseLevel = peakNoiseLevel
+    }
+
+    func saveWeatherSnapshot(_ snapshot: SessionEnvironmentSnapshot, for sessionID: UUID) {
+        let request: NSFetchRequest<SleepSessionEntity> = SleepSessionEntity.fetchRequest()
+        request.fetchLimit = 1
+        request.predicate = NSPredicate(format: "id == %@", sessionID as CVarArg)
+
+        guard let session = try? context.fetch(request).first else {
+            print("No s'ha trobat la sessió per guardar el snapshot ambiental")
+            return
+        }
+
+        switch snapshot.phase {
+        case .start:
+            let weather = WeatherStartSessionEntity(context: context)
+            weather.apply(snapshot: snapshot)
+            weather.session = session
+            session.weatherStart = weather
+        case .end:
+            let weather = WeatherEndSessionEntity(context: context)
+            weather.apply(snapshot: snapshot)
+            weather.session = session
+            session.weatherEnd = weather
+        }
+
+        saveContext()
+    }
+
     func endCurrentSession() {
         guard let session = currentSession else { return }
 
