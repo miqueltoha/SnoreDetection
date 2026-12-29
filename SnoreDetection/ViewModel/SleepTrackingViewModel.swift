@@ -32,6 +32,7 @@ class SleepTrackingViewModel: ObservableObject {
   private var hasInstalledTap = false
   private var cancellables = Set<AnyCancellable>()
   private var audioNotificationTokens: [NSObjectProtocol] = []
+  private var isAudioClipPlaybackActive = false
   private var isRestartingAudio = false
   private var isAudioInterrupted = false
   private var audioRetryAttempt = 0
@@ -65,6 +66,17 @@ class SleepTrackingViewModel: ObservableObject {
   private let yamNetClassifier = YAMNetClassifier()
   private let sleepDataManager: SleepDataManager
   private let toastManager: ToastManager
+  private let audioClipCapture = AudioClipCaptureManager(bufferDuration: 15)
+  private let audioClipQueue = DispatchQueue(
+    label: "SnoreDetection.AudioClipCapture",
+    qos: .utility
+  )
+  private struct PendingApneaClip {
+    let event: PossibleApneaEvent
+    let sessionID: UUID
+    let workItem: DispatchWorkItem
+  }
+  private var pendingApneaClips: [UUID: PendingApneaClip] = [:]
   private let locationWeatherManager = LocationWeatherManager.shared
   private let healthKitManager = HealthKitManager()
   private var currentSessionID: UUID?
@@ -115,6 +127,30 @@ class SleepTrackingViewModel: ObservableObject {
   private func registerAudioNotifications() {
     let center = NotificationCenter.default
     let audioSession = AVAudioSession.sharedInstance()
+
+    audioNotificationTokens.append(
+      center.addObserver(
+        forName: .audioClipPlaybackStarted,
+        object: nil,
+        queue: nil
+      ) { [weak self] _ in
+        self?.analysisQueue.async {
+          self?.isAudioClipPlaybackActive = true
+        }
+      }
+    )
+
+    audioNotificationTokens.append(
+      center.addObserver(
+        forName: .audioClipPlaybackEnded,
+        object: nil,
+        queue: nil
+      ) { [weak self] _ in
+        self?.analysisQueue.async {
+          self?.isAudioClipPlaybackActive = false
+        }
+      }
+    )
 
     audioNotificationTokens.append(
       center.addObserver(
@@ -327,6 +363,9 @@ class SleepTrackingViewModel: ObservableObject {
     inferenceInFlight = false
     droppedInferenceBufferCount = 0
     inferenceStateLock.unlock()
+    pendingApneaClips.values.forEach { $0.workItem.cancel() }
+    pendingApneaClips.removeAll(keepingCapacity: false)
+    audioClipCapture.reset()
     rollingSamples.removeAll(keepingCapacity: true)
     samplesSinceAnalysis = 0
     lastBannerTime = .distantPast
@@ -365,6 +404,7 @@ class SleepTrackingViewModel: ObservableObject {
     isAudioInterrupted = false
     scheduledAudioRetry?.cancel()
     scheduledAudioRetry = nil
+    flushPendingApneaClips(at: Date())
     isTracking = false
     stopAudioEngine()
 
@@ -385,10 +425,12 @@ class SleepTrackingViewModel: ObservableObject {
       if let possibleApneaEvent {
         recordPossibleApneaEvent(possibleApneaEvent)
       }
-      events.forEach(sleepDataManager.addSnoreEvent)
+      events.forEach { event in
+        sleepDataManager.addSnoreEvent(event)
+      }
       _ = takeAmbientSoundSummaries()
       sleepDataManager.updateCurrentSessionSummary(
-        snoreCount: events.count,
+        snoreCount: snoreCount,
         possibleApneaCount: possibleApneaCount,
         averageNoiseLevel: Double(averageRMS),
         peakNoiseLevel: Double(sessionPeakRMS)
@@ -556,6 +598,7 @@ class SleepTrackingViewModel: ObservableObject {
 
     let rms = calculateRMS(samples: samples)
     let now = Date()
+    audioClipCapture.append(buffer, timestamp: now)
     latestRMS = rms
     sessionPeakRMS = max(sessionPeakRMS, rms)
     rmsSum += Double(rms)
@@ -700,6 +743,8 @@ class SleepTrackingViewModel: ObservableObject {
     confidence: Double,
     timestamp: Date
   ) {
+    guard !isAudioClipPlaybackActive else { return }
+
     if let possibleApneaEvent = possibleApneaTracker.consume(
       label: label,
       confidence: confidence,
@@ -731,6 +776,16 @@ class SleepTrackingViewModel: ObservableObject {
           self.snoreBannerConfidence = confidence
           self.snoreBannerSequence += 1
           self.snoreCount += 1
+          self.saveAcceptedSnoreClip(
+            timestamp: timestamp,
+            confidence: confidence
+          )
+          self.sleepDataManager.updateCurrentSessionSummary(
+            snoreCount: self.snoreCount,
+            possibleApneaCount: self.possibleApneaCount,
+            averageNoiseLevel: Double(self.averageRMS),
+            peakNoiseLevel: Double(self.sessionPeakRMS)
+          )
           if #available(iOS 16.2, *) {
             self.updateLiveActivityIfNeeded(force: true)
           }
@@ -768,10 +823,145 @@ class SleepTrackingViewModel: ObservableObject {
     }
   }
 
+  private func captureAndSaveAudioClip(
+    type: AudioClipType,
+    eventStart: Date,
+    eventEnd: Date,
+    requestedStart: Date,
+    requestedEnd: Date,
+    confidence: Double,
+    sessionID: UUID?
+  ) {
+    let fileName = "\(type.rawValue)-\(UUID().uuidString).caf"
+
+    audioClipQueue.async { [weak self] in
+      guard let self else { return }
+
+      self.audioClipCapture.writeClip(
+        from: requestedStart,
+        to: requestedEnd,
+        fileName: fileName
+      ) { result in
+        switch result {
+        case .success(let captured):
+          DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let actualPreRoll = max(
+              0,
+              eventStart.timeIntervalSince(captured.startTime)
+            )
+            let actualPostRoll = max(
+              0,
+              captured.endTime.timeIntervalSince(eventEnd)
+            )
+            self.sleepDataManager.addAudioClip(
+              fileName: fileName,
+              type: type,
+              startTime: captured.startTime,
+              endTime: captured.endTime,
+              preRoll: actualPreRoll,
+              postRoll: actualPostRoll,
+              confidence: confidence,
+              sessionID: sessionID
+            )
+            print(
+              "Clip d'àudio guardat: \(type.rawValue), " +
+              "\(captured.startTime.formatted(date: .omitted, time: .standard)) - " +
+              "\(captured.endTime.formatted(date: .omitted, time: .standard))"
+            )
+          }
+        case .failure(let error):
+          print("No s'ha pogut guardar el clip \(type.rawValue): \(error.localizedDescription)")
+        }
+      }
+    }
+  }
+
+  @MainActor
+  private func saveAcceptedSnoreClip(timestamp: Date, confidence: Double) {
+    guard let sessionID = currentSessionID else { return }
+
+    captureAndSaveAudioClip(
+      type: .snore,
+      eventStart: timestamp,
+      eventEnd: timestamp,
+      requestedStart: timestamp.addingTimeInterval(-2),
+      requestedEnd: timestamp,
+      confidence: confidence,
+      sessionID: sessionID
+    )
+  }
+
+  @MainActor
+  private func saveSnoreAudioClip(_ event: SnoreEventSummary) {
+    guard let sessionID = currentSessionID else { return }
+    captureAndSaveAudioClip(
+      type: .snore,
+      eventStart: event.startTime,
+      eventEnd: event.endTime,
+      requestedStart: event.startTime.addingTimeInterval(-2),
+      requestedEnd: event.endTime,
+      confidence: event.averageConfidence,
+      sessionID: sessionID
+    )
+  }
+
+  @MainActor
+  private func scheduleApneaAudioClip(_ event: PossibleApneaEvent) {
+    guard let sessionID = currentSessionID else { return }
+
+    let clipID = UUID()
+    let workItem = DispatchWorkItem { [weak self] in
+      guard let self else { return }
+      self.captureAndSaveAudioClip(
+        type: .apnea,
+        eventStart: event.startTime,
+        eventEnd: event.endTime,
+        requestedStart: event.startTime.addingTimeInterval(-15),
+        requestedEnd: event.endTime.addingTimeInterval(20),
+        confidence: event.recoveryConfidence,
+        sessionID: sessionID
+      )
+      DispatchQueue.main.async { [weak self] in
+        self?.pendingApneaClips.removeValue(forKey: clipID)
+      }
+    }
+
+    pendingApneaClips[clipID] = PendingApneaClip(
+      event: event,
+      sessionID: sessionID,
+      workItem: workItem
+    )
+    audioClipQueue.asyncAfter(
+      deadline: .now() + 20,
+      execute: workItem
+    )
+  }
+
+  @MainActor
+  private func flushPendingApneaClips(at endTime: Date) {
+    let pending = Array(pendingApneaClips.values)
+    pendingApneaClips.removeAll(keepingCapacity: false)
+
+    for pendingClip in pending {
+      pendingClip.workItem.cancel()
+      captureAndSaveAudioClip(
+        type: .apnea,
+        eventStart: pendingClip.event.startTime,
+        eventEnd: pendingClip.event.endTime,
+        requestedStart: pendingClip.event.startTime.addingTimeInterval(-15),
+        requestedEnd: max(endTime, pendingClip.event.endTime),
+        confidence: pendingClip.event.recoveryConfidence,
+        sessionID: pendingClip.sessionID
+      )
+    }
+  }
+
   @MainActor
   private func recordPossibleApneaEvent(_ event: PossibleApneaEvent) {
     possibleApneaCount += 1
     sleepDataManager.addPossibleApneaEvent(event)
+    scheduleApneaAudioClip(event)
     lastPossibleApneaDuration = event.duration
     lastPossibleApneaLabel = event.recoveryLabel
     possibleApneaSequence += 1
@@ -826,7 +1016,9 @@ class SleepTrackingViewModel: ObservableObject {
       completedSnoreEvents.removeAll(keepingCapacity: false)
       return events
     }
-    events.forEach(sleepDataManager.addSnoreEvent)
+    events.forEach { event in
+      sleepDataManager.addSnoreEvent(event)
+    }
   }
 
   @available(iOS 16.2, *)

@@ -24,6 +24,7 @@
         <attribute name="sleepQuality" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="startTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="peakNoiseLevel" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <relationship name="audioClips" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="AudioClipEntity" inverseName="session" inverseEntity="AudioClipEntity"/>
         <relationship name="weatherStart" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="WeatherStartSessionEntity" inverseName="session" inverseEntity="WeatherStartSessionEntity"/>
         <relationship name="weatherEnd" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="WeatherEndSessionEntity" inverseName="session" inverseEntity="WeatherEndSessionEntity"/>
         <relationship name="sleepPhases" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="SleepPhaseEntity" inverseName="session" inverseEntity="SleepPhaseEntity"/>
@@ -57,6 +58,18 @@
         <attribute name="condition" optional="YES" attributeType="String"/>
         <attribute name="forecastSummary" optional="YES" attributeType="String"/>
         <relationship name="session" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="SleepSessionEntity" inverseName="weatherEnd" inverseEntity="SleepSessionEntity"/>
+    </entity>
+    <entity name="AudioClipEntity" representedClassName="AudioClipEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="filePath" optional="YES" attributeType="String"/>
+        <attribute name="clipType" optional="YES" attributeType="String"/>
+        <attribute name="startTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="endTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="duration" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="preRoll" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="postRoll" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="confidence" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <relationship name="session" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="SleepSessionEntity" inverseName="audioClips" inverseEntity="SleepSessionEntity"/>
     </entity>
     <entity name="SoundEventEntity" representedClassName="SoundEventEntity" syncable="YES" codeGenerationType="class">
         <attribute name="averageConfidence" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>

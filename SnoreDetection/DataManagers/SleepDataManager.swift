@@ -23,9 +23,11 @@ final class SleepDataManager: ObservableObject {
     @Published private(set) var currentNoiseSegment: SleepPhaseEntity?
 
     private let context: NSManagedObjectContext
+    private let audioClipManager: AudioClipManager
 
     init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
         self.context = context
+        self.audioClipManager = AudioClipManager(context: context)
     }
 
     func startNewSession(tags: Set<SleepContextTag> = []) {
@@ -121,6 +123,41 @@ final class SleepDataManager: ObservableObject {
         soundEvent.possibleApnea = true
         soundEvent.phase = segment
         saveContext()
+    }
+
+    @discardableResult
+    func addAudioClip(
+        fileName: String,
+        type: AudioClipType,
+        startTime: Date,
+        endTime: Date,
+        preRoll: TimeInterval,
+        postRoll: TimeInterval,
+        confidence: Double,
+        sessionID: UUID? = nil
+    ) -> AudioClipEntity? {
+        let session = currentSession ?? sessionID.flatMap { id in
+            let request: NSFetchRequest<SleepSessionEntity> = SleepSessionEntity.fetchRequest()
+            request.fetchLimit = 1
+            request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+            return try? context.fetch(request).first
+        }
+
+        guard let session else {
+            print("No s'ha guardat el clip perquè no hi ha sessió activa")
+            return nil
+        }
+
+        return audioClipManager.addClip(
+            fileName: fileName,
+            type: type,
+            startTime: startTime,
+            endTime: endTime,
+            preRoll: preRoll,
+            postRoll: postRoll,
+            confidence: confidence,
+            session: session
+        )
     }
 
     func addNoiseIntervalSummary(
@@ -301,8 +338,17 @@ final class SleepDataManager: ObservableObject {
     }
 
     func deleteSleepSession(_ session: SleepSessionEntity) {
+        audioClipManager.deleteAllClips(for: session)
         context.delete(session)
         saveContext()
+    }
+
+    func deleteAudioClip(_ clip: AudioClipEntity) {
+        audioClipManager.deleteClip(clip)
+    }
+
+    func deleteAudioClips(olderThan date: Date) {
+        audioClipManager.deleteClips(olderThan: date)
     }
 
     @discardableResult

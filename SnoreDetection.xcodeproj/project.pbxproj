@@ -20,6 +20,8 @@
 		C108BD762D884E5C004FAEF0 /* TrackingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C108BD752D884E5C004FAEF0 /* TrackingView.swift */; };
 		C108BD792D884F23004FAEF0 /* LoginViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C108BD782D884F23004FAEF0 /* LoginViewModel.swift */; };
 		C108BD7B2D884F90004FAEF0 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C108BD7A2D884F90004FAEF0 /* LoginView.swift */; };
+		C1169E9230E3DBAF00391408 /* AudioClipManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1169E9130E3DBAF00391408 /* AudioClipManager.swift */; };
+		C1169E9430E3DCED00391408 /* AudioClipCaptureManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1169E9330E3DCED00391408 /* AudioClipCaptureManager.swift */; };
 		C124C19D2DB39792000D804F /* SleepClockSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C124C19C2DB39792000D804F /* SleepClockSelector.swift */; };
 		C128ADA32D8B1D0400486627 /* UserDefaults+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C128ADA22D8B1D0400486627 /* UserDefaults+Extensions.swift */; };
 		C12A624A30B301BE00E87753 /* SnoreEventTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12A624930B301BE00E87753 /* SnoreEventTracker.swift */; };
@@ -121,6 +123,8 @@
 		C108BD752D884E5C004FAEF0 /* TrackingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingView.swift; sourceTree = "<group>"; };
 		C108BD782D884F23004FAEF0 /* LoginViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginViewModel.swift; sourceTree = "<group>"; };
 		C108BD7A2D884F90004FAEF0 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		C1169E9130E3DBAF00391408 /* AudioClipManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioClipManager.swift; sourceTree = "<group>"; };
+		C1169E9330E3DCED00391408 /* AudioClipCaptureManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioClipCaptureManager.swift; sourceTree = "<group>"; };
 		C124C19C2DB39792000D804F /* SleepClockSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepClockSelector.swift; sourceTree = "<group>"; };
 		C128ADA22D8B1D0400486627 /* UserDefaults+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UserDefaults+Extensions.swift"; sourceTree = "<group>"; };
 		C12A624930B301BE00E87753 /* SnoreEventTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoreEventTracker.swift; sourceTree = "<group>"; };
@@ -379,6 +383,8 @@
 				C1AA1DCD2D8D701900B523A2 /* AudioRecorderManager.swift */,
 				C1AA1DDE2D8F351400B523A2 /* ToastManager.swift */,
 				C1E241FD30E116BA002820E4 /* HealthKitManager.swift */,
+				C1169E9130E3DBAF00391408 /* AudioClipManager.swift */,
+				C1169E9330E3DCED00391408 /* AudioClipCaptureManager.swift */,
 			);
 			path = DataManagers;
 			sourceTree = "<group>";
@@ -558,6 +564,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C141587830E18DDF00EC9EBF /* WeatherSessionEntity+Extensions.swift in Sources */,
+				C1169E9230E3DBAF00391408 /* AudioClipManager.swift in Sources */,
 				C1DCA2052D8C1EE80006A46C /* SleepSessionDetailView.swift in Sources */,
 				C108BD472D8830E6004FAEF0 /* Persistence.swift in Sources */,
 				C108BD762D884E5C004FAEF0 /* TrackingView.swift in Sources */,
@@ -573,6 +580,7 @@
 				C108BD402D8830E4004FAEF0 /* ContentView.swift in Sources */,
 				C1FBF9C22D88B41200AAC9CF /* SleepDataManager.swift in Sources */,
 				C18F155E2D90117F0030810B /* ToastViewModifier.swift in Sources */,
+				C1169E9430E3DCED00391408 /* AudioClipCaptureManager.swift in Sources */,
 				C1AA1DDF2D8F351400B523A2 /* ToastManager.swift in Sources */,
 				C18F15602D90157B0030810B /* ToastViewModifier+Extensions.swift in Sources */,
 				C1E2420030E146A3002820E4 /* LiveActivityManager.swift in Sources */,
