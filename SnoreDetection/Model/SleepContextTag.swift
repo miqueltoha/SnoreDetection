@@ -10,6 +10,10 @@ enum SleepContextTag: String, CaseIterable, Hashable, Identifiable, Sendable {
     case stress
     case medication
     case sleepingOnBack
+    case nap
+    case sexualActivity
+    case argument
+    case fastingOverTwoHours
 
     var id: String { rawValue }
 
@@ -31,6 +35,14 @@ enum SleepContextTag: String, CaseIterable, Hashable, Identifiable, Sendable {
             "He pres medicació"
         case .sleepingOnBack:
             "Dormiré d'esquena"
+        case .nap:
+            "He fet migdiada"
+        case .sexualActivity:
+            "He tingut sexe"
+        case .argument:
+            "He discutit"
+        case .fastingOverTwoHours:
+            "Fa més de 2 hores que no menjo"
         }
     }
 
@@ -52,6 +64,14 @@ enum SleepContextTag: String, CaseIterable, Hashable, Identifiable, Sendable {
             "pills"
         case .sleepingOnBack:
             "bed.double"
+        case .nap:
+            "powersleep"
+        case .sexualActivity:
+            "heart.circle"
+        case .argument:
+            "bubble.left.and.bubble.right"
+        case .fastingOverTwoHours:
+            "fork.knife.circle"
         }
     }
 }

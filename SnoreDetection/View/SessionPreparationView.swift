@@ -13,16 +13,24 @@ struct SessionPreparationView: View {
 
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    SessionPreparationHeader()
-                    SessionTagGrid(selectedTags: $selectedTags)
-                    SessionPreparationFooter(
-                        selectedCount: selectedTags.count,
-                        onStart: startTracking
-                    )
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        SessionPreparationHeader()
+                        SessionTagGrid(selectedTags: $selectedTags)
+                    }
+                    .padding()
                 }
-                .padding()
+
+                Divider()
+
+                SessionPreparationFooter(
+                    selectedCount: selectedTags.count,
+                    onStart: startTracking
+                )
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .background(.regularMaterial)
             }
             .navigationTitle("Abans de dormir")
             .navigationBarTitleDisplayMode(.inline)

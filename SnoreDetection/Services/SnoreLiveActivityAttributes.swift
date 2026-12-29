@@ -8,6 +8,7 @@ struct SnoreLiveActivityAttributes: ActivityAttributes {
         var latestSound: String
         var possibleApneaCount: Int
         var updatedAt: Date
+        var availableMemory: String
     }
 
     var sessionStart: Date

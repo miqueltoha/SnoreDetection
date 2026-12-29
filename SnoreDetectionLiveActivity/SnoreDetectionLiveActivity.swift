@@ -82,6 +82,17 @@ private struct SnoreLiveActivityStatsView: View {
             Label(context.state.latestSound, systemImage: "waveform")
                 .lineLimit(1)
                 .truncationMode(.tail)
+
+            HStack(spacing: 12) {
+                Label {
+                    Text(context.state.updatedAt, style: .time)
+                } icon: {
+                    Image(systemName: "clock")
+                }
+                Label(context.state.availableMemory, systemImage: "memorychip")
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
         }
         .font(.caption)
     }
@@ -95,6 +106,7 @@ private struct SnoreLiveActivityStatsView: View {
         backgroundNoise: 0.018,
         latestSound: "Snoring",
         possibleApneaCount: 1,
-        updatedAt: .now
+        updatedAt: .now,
+        availableMemory: "1.2 GB"
     )
 }

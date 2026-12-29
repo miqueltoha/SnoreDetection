@@ -20,6 +20,9 @@ final class YAMNetClassifier {
     private var sourceSamples: [Float] = []
     private var sourceSampleRate: Double?
     private var fftSetup: FFTSetup?
+    private var lastLoggedLabel: String?
+    private var lastLoggedAt = Date.distantPast
+    private let repeatedLogSuppressionInterval: TimeInterval = 5
 
     var onClassification: ((String, Double) -> Void)?
 
@@ -122,7 +125,14 @@ final class YAMNetClassifier {
 
             let result = topClassification(from: scores)
             let category = SoundCategory.category(for: result.label).rawValue
-            print("YAMNet [\(category)]: \(result.label) (\(String(format: "%.1f", result.confidence * 100))%)")
+            let now = Date()
+            let shouldLog = result.label != lastLoggedLabel
+                || now.timeIntervalSince(lastLoggedAt) >= repeatedLogSuppressionInterval
+            if shouldLog {
+                print("YAMNet [\(category)]: \(result.label) (\(String(format: "%.1f", result.confidence * 100))%)")
+                lastLoggedLabel = result.label
+                lastLoggedAt = now
+            }
             onClassification?(result.label, result.confidence)
         } catch {
             print("YAMNet error durant la inferència: \(error.localizedDescription)")

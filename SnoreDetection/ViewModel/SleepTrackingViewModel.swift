@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import os
 import ActivityKit
 import AVFoundation
 import Accelerate
@@ -32,6 +33,9 @@ class SleepTrackingViewModel: ObservableObject {
   private var cancellables = Set<AnyCancellable>()
   private var audioNotificationTokens: [NSObjectProtocol] = []
   private var isRestartingAudio = false
+  private var isAudioInterrupted = false
+  private var audioRetryAttempt = 0
+  private var scheduledAudioRetry: DispatchWorkItem?
   private var sampleRate: Double = 44100.0
   private let rmsThreshold: Float = 0.003
 
@@ -46,6 +50,11 @@ class SleepTrackingViewModel: ObservableObject {
   private let bannerCooldown: TimeInterval = 1
   private let snoreEpisodeGap: TimeInterval = 3
   private let analysisQueue = DispatchQueue(label: "SnoreDetection.ModelAnalysis", qos: .userInitiated)
+  private let inferenceStateLock = NSLock()
+  private var inferenceInFlight = false
+  private var droppedInferenceBufferCount = 0
+  private var lastUIUpdateTime = Date.distantPast
+  private let minimumUIUpdateInterval: TimeInterval = 0.5
   private let snoreEventTracker = SnoreEventTracker()
   private let possibleApneaTracker = PossibleApneaTracker()
   private var completedSnoreEvents: [SnoreEventSummary] = []
@@ -57,7 +66,24 @@ class SleepTrackingViewModel: ObservableObject {
   private let sleepDataManager: SleepDataManager
   private let toastManager: ToastManager
   private let locationWeatherManager = LocationWeatherManager.shared
+  private let healthKitManager = HealthKitManager()
   private var currentSessionID: UUID?
+  private struct AmbientSoundAggregate {
+    var startTime: Date
+    var endTime: Date
+    var count: Int
+    var maximumConfidence: Double
+  }
+  private var ambientSoundAggregates: [String: AmbientSoundAggregate] = [:]
+  private let ambientSoundMinimumConfidence = 0.4
+  private let checkpointInterval: TimeInterval = 5 * 60
+  private var nextCheckpointDate = Date.distantFuture
+  private var noiseIntervalStart = Date()
+  private var noiseIntervalRMSSum: Double = 0
+  private var noiseIntervalRMSCount = 0
+  private var noiseIntervalRMSMinimum = Float.greatestFiniteMagnitude
+  private var noiseIntervalRMSMaximum: Float = 0
+  private var sessionPeakRMS: Float = 0
 
   init(sleepDataManager: SleepDataManager, toastManager: ToastManager) {
     self.sleepDataManager = sleepDataManager
@@ -88,34 +114,44 @@ class SleepTrackingViewModel: ObservableObject {
 
   private func registerAudioNotifications() {
     let center = NotificationCenter.default
+    let audioSession = AVAudioSession.sharedInstance()
 
     audioNotificationTokens.append(
       center.addObserver(
         forName: AVAudioSession.interruptionNotification,
-        object: AVAudioSession.sharedInstance(),
-        queue: .main
+        object: audioSession,
+        queue: nil
       ) { [weak self] notification in
-        self?.handleAudioInterruption(notification)
+        DispatchQueue.main.async { [weak self] in
+          self?.handleAudioInterruption(notification)
+        }
       }
     )
 
     audioNotificationTokens.append(
       center.addObserver(
         forName: AVAudioSession.routeChangeNotification,
-        object: AVAudioSession.sharedInstance(),
-        queue: .main
-      ) { [weak self] _ in
-        self?.restartAudioIfNeeded(reason: "canvi de ruta d'àudio")
+        object: audioSession,
+        queue: nil
+      ) { [weak self] notification in
+        DispatchQueue.main.async { [weak self] in
+          self?.handleAudioRouteChange(notification)
+        }
       }
     )
 
     audioNotificationTokens.append(
       center.addObserver(
         forName: AVAudioSession.mediaServicesWereResetNotification,
-        object: AVAudioSession.sharedInstance(),
-        queue: .main
+        object: audioSession,
+        queue: nil
       ) { [weak self] _ in
-        self?.restartAudioIfNeeded(reason: "reinici dels serveis multimèdia")
+        DispatchQueue.main.async { [weak self] in
+          self?.restartAudioIfNeeded(
+            reason: "reinici dels serveis multimèdia",
+            reactivateAudioSession: true
+          )
+        }
       }
     )
 
@@ -123,11 +159,53 @@ class SleepTrackingViewModel: ObservableObject {
       center.addObserver(
         forName: .AVAudioEngineConfigurationChange,
         object: nil,
-        queue: .main
-      ) { [weak self] _ in
-        self?.restartAudioIfNeeded(reason: "canvi de configuració de AVAudioEngine")
+        queue: nil
+      ) { [weak self] notification in
+        // Apple indica que no s'ha de desassignar l'engine dins del callback intern.
+        DispatchQueue.main.async { [weak self] in
+          guard
+            let self,
+            let notificationEngine = notification.object as? AVAudioEngine,
+            notificationEngine === self.audioEngine
+          else {
+            return
+          }
+
+          self.restartAudioIfNeeded(
+            reason: "canvi de configuració de AVAudioEngine",
+            reactivateAudioSession: false
+          )
+        }
       }
     )
+  }
+
+  private func handleAudioRouteChange(_ notification: Notification) {
+    guard isTracking else { return }
+
+    let reasonValue = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+    let reason = reasonValue.flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+    print("Canvi de ruta d'àudio: \(String(describing: reason))")
+    logCurrentAudioRoute(prefix: "Ruta després del canvi")
+
+    // La ruta pot emetre més d'una notificació mentre es negocia el dispositiu.
+    // Esperem que la nova ruta quedi estable i només reiniciem si l'engine s'ha aturat.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+      print("Intentant recuperar l'àudio després del canvi de ruta")
+      self?.restartAudioIfNeeded(
+        reason: "canvi de ruta d'àudio",
+        reactivateAudioSession: true,
+        ignoreInterruption: true
+      )
+    }
+  }
+
+  private func logCurrentAudioRoute(prefix: String) {
+    let session = AVAudioSession.sharedInstance()
+    print("\(prefix) - category: \(session.category.rawValue), mode: \(session.mode.rawValue)")
+    print("\(prefix) - availableInputs: \(String(describing: session.availableInputs))")
+    print("\(prefix) - inputs: \(session.currentRoute.inputs)")
+    print("\(prefix) - outputs: \(session.currentRoute.outputs)")
   }
 
   private func handleAudioInterruption(_ notification: Notification) {
@@ -140,10 +218,14 @@ class SleepTrackingViewModel: ObservableObject {
 
     switch interruptionType {
     case .began:
+      isAudioInterrupted = true
       print("Interrupció d'àudio iniciada")
     case .ended:
+      isAudioInterrupted = false
       print("Interrupció d'àudio finalitzada")
-      restartAudioIfNeeded(reason: "final de la interrupció")
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+        self?.restartAudioIfNeeded(reason: "final de la interrupció")
+      }
     @unknown default:
       break
     }
@@ -155,18 +237,60 @@ class SleepTrackingViewModel: ObservableObject {
     restartAudioIfNeeded(reason: "retorn al primer pla")
   }
 
-  private func restartAudioIfNeeded(reason: String) {
-    guard isTracking, !isRestartingAudio else { return }
+  private func restartAudioIfNeeded(
+    reason: String,
+    reactivateAudioSession: Bool = true,
+    ignoreInterruption: Bool = false
+  ) {
+    guard isTracking else {
+      print("Recuperació ignorada: la sessió no està activa")
+      return
+    }
+
+    guard !isRestartingAudio else {
+      print("Recuperació ignorada: ja s'està reiniciant l'àudio")
+      return
+    }
+
+    guard !isAudioInterrupted || ignoreInterruption else {
+      print("Recuperació ajornada: interrupció d'àudio activa")
+      return
+    }
+
     guard audioEngine?.isRunning != true else {
-      print("L'AVAudioEngine ja està actiu: \\(reason)")
+      print("L'AVAudioEngine ja està actiu: \(reason)")
       return
     }
 
     isRestartingAudio = true
     defer { isRestartingAudio = false }
 
-    print("Reiniciant l'àudio: \\(reason)")
-    startAudioEngine()
+    print("Reiniciant l'àudio: \(reason)")
+    startAudioEngine(
+      preserveTrackingOnFailure: true,
+      reactivateAudioSession: reactivateAudioSession,
+      ignoreInterruption: ignoreInterruption
+    )
+  }
+
+  private func scheduleAudioRetry(
+    reactivateAudioSession: Bool = true,
+    ignoreInterruption: Bool = false
+  ) {
+    guard isTracking, (!isAudioInterrupted || ignoreInterruption) else { return }
+
+    scheduledAudioRetry?.cancel()
+    audioRetryAttempt += 1
+    let delay = min(pow(2.0, Double(audioRetryAttempt - 1)), 30.0)
+    let workItem = DispatchWorkItem { [weak self] in
+      self?.restartAudioIfNeeded(
+        reason: "reintent d'activació #\(self?.audioRetryAttempt ?? 0)",
+        reactivateAudioSession: reactivateAudioSession
+      )
+    }
+    scheduledAudioRetry = workItem
+    print("Reintent d'activació d'àudio en \(delay) s")
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
   }
 
   @MainActor
@@ -186,14 +310,32 @@ class SleepTrackingViewModel: ObservableObject {
     snoreBannerConfidence = 0
     rmsSum = 0
     rmsMeasurementCount = 0
+    sessionPeakRMS = 0
+    isAudioInterrupted = false
+    audioRetryAttempt = 0
+    scheduledAudioRetry?.cancel()
+    scheduledAudioRetry = nil
+    let trackingStart = Date()
+    nextCheckpointDate = trackingStart.addingTimeInterval(checkpointInterval)
+    noiseIntervalStart = trackingStart
+    noiseIntervalRMSSum = 0
+    noiseIntervalRMSCount = 0
+    noiseIntervalRMSMinimum = .greatestFiniteMagnitude
+    noiseIntervalRMSMaximum = 0
+    lastUIUpdateTime = .distantPast
+    inferenceStateLock.lock()
+    inferenceInFlight = false
+    droppedInferenceBufferCount = 0
+    inferenceStateLock.unlock()
     rollingSamples.removeAll(keepingCapacity: true)
     samplesSinceAnalysis = 0
     lastBannerTime = .distantPast
     lastSnoringClassificationTime = .distantPast
     snoreBannerEpisodeActive = false
+    ambientSoundAggregates.removeAll(keepingCapacity: false)
     analysisQueue.sync {
       snoreEventTracker.reset()
-      completedSnoreEvents.removeAll(keepingCapacity: true)
+      completedSnoreEvents.removeAll(keepingCapacity: false)
       pendingCompletedSnoreEvent = nil
     }
     startAudioEngine()
@@ -220,6 +362,9 @@ class SleepTrackingViewModel: ObservableObject {
   func stopTracking() {
     let wasTracking = isTracking
     let sessionID = currentSessionID ?? sleepDataManager.currentSession?.id
+    isAudioInterrupted = false
+    scheduledAudioRetry?.cancel()
+    scheduledAudioRetry = nil
     isTracking = false
     stopAudioEngine()
 
@@ -234,18 +379,19 @@ class SleepTrackingViewModel: ObservableObject {
           pendingCompletedSnoreEvent = nil
         }
         let events = completedSnoreEvents
-        completedSnoreEvents.removeAll(keepingCapacity: true)
+        completedSnoreEvents.removeAll(keepingCapacity: false)
         return (events, finalPossibleApneaEvent)
       }
       if let possibleApneaEvent {
         recordPossibleApneaEvent(possibleApneaEvent)
       }
       events.forEach(sleepDataManager.addSnoreEvent)
+      _ = takeAmbientSoundSummaries()
       sleepDataManager.updateCurrentSessionSummary(
         snoreCount: events.count,
         possibleApneaCount: possibleApneaCount,
         averageNoiseLevel: Double(averageRMS),
-        peakNoiseLevel: Double(currentRMS)
+        peakNoiseLevel: Double(sessionPeakRMS)
       )
       sleepDataManager.endCurrentSession()
       if let sessionID {
@@ -255,26 +401,50 @@ class SleepTrackingViewModel: ObservableObject {
             self.sleepDataManager.saveWeatherSnapshot(snapshot, for: sessionID)
             SessionEnvironmentStore.save(snapshot, for: sessionID)
           }
+          await self.healthKitManager.logMostRecentSleepDay()
         }
       }
       currentSessionID = nil
+      rollingSamples.removeAll(keepingCapacity: false)
+      completedSnoreEvents.removeAll(keepingCapacity: false)
+      pendingCompletedSnoreEvent = nil
       if #available(iOS 16.2, *) {
         endLiveActivity()
       }
     }
   }
 
-  private func startAudioEngine() {
+  private func startAudioEngine(
+    preserveTrackingOnFailure: Bool = false,
+    reactivateAudioSession: Bool = true,
+    ignoreInterruption: Bool = false
+  ) {
     stopAudioEngine()
 
     let audioSession = AVAudioSession.sharedInstance()
     do {
-      try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
-      try audioSession.setPreferredSampleRate(modelSampleRate)
-      try audioSession.setActive(true)
+      if reactivateAudioSession {
+        try audioSession.setCategory(
+          .playAndRecord,
+          mode: .default,
+          options: [.allowBluetoothHFP, .mixWithOthers]
+        )
+        try audioSession.setPreferredSampleRate(modelSampleRate)
+        try audioSession.setActive(true)
+        logCurrentAudioRoute(prefix: "Ruta després d'activar la sessió")
+      }
     } catch {
-      isTracking = false
+      audioEngine = nil
+      inputNode = nil
       print("Error configurant la sessio d'audio: \(error.localizedDescription)")
+      if preserveTrackingOnFailure {
+        scheduleAudioRetry(
+          reactivateAudioSession: reactivateAudioSession,
+          ignoreInterruption: ignoreInterruption
+        )
+      } else {
+        isTracking = false
+      }
       return
     }
 
@@ -287,8 +457,15 @@ class SleepTrackingViewModel: ObservableObject {
     guard format.sampleRate > 0, format.channelCount > 0 else {
       audioEngine = nil
       inputNode = nil
-      isTracking = false
       print("Format d'entrada d'audio invalid: \(format)")
+      if preserveTrackingOnFailure {
+        scheduleAudioRetry(
+          reactivateAudioSession: reactivateAudioSession,
+          ignoreInterruption: ignoreInterruption
+        )
+      } else {
+        isTracking = false
+      }
       return
     }
 
@@ -303,8 +480,32 @@ class SleepTrackingViewModel: ObservableObject {
     input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
       guard let self else { return }
       self.processAudioBuffer(buffer)
-      self.analysisQueue.async {
-        self.yamNetClassifier.analyze(buffer)
+
+      self.inferenceStateLock.lock()
+      let canEnqueueInference = !self.inferenceInFlight
+      if canEnqueueInference {
+        self.inferenceInFlight = true
+      } else {
+        self.droppedInferenceBufferCount += 1
+      }
+      let droppedCount = self.droppedInferenceBufferCount
+      self.inferenceStateLock.unlock()
+
+      guard canEnqueueInference else {
+        if droppedCount.isMultiple(of: 100) {
+          print("YAMNet: buffers descartats per saturació de la inferència: \(droppedCount)")
+        }
+        return
+      }
+
+      self.analysisQueue.async { [weak self] in
+        guard let self else { return }
+        autoreleasepool {
+          self.yamNetClassifier.analyze(buffer)
+        }
+        self.inferenceStateLock.lock()
+        self.inferenceInFlight = false
+        self.inferenceStateLock.unlock()
       }
     }
     hasInstalledTap = true
@@ -312,6 +513,8 @@ class SleepTrackingViewModel: ObservableObject {
     do {
       try engine.start()
       isTracking = true
+      audioRetryAttempt = 0
+      scheduledAudioRetry = nil
       print("Monitoritzacio iniciada")
     } catch {
       if hasInstalledTap {
@@ -320,8 +523,16 @@ class SleepTrackingViewModel: ObservableObject {
       }
       audioEngine = nil
       inputNode = nil
-      isTracking = false
       print("Error engegant l'audio: \(error.localizedDescription)")
+
+      if preserveTrackingOnFailure {
+        scheduleAudioRetry(
+          reactivateAudioSession: reactivateAudioSession,
+          ignoreInterruption: ignoreInterruption
+        )
+      } else {
+        isTracking = false
+      }
     }
   }
 
@@ -344,20 +555,144 @@ class SleepTrackingViewModel: ObservableObject {
     let samples = Array(UnsafeBufferPointer(start: channelData, count: frameLength))
 
     let rms = calculateRMS(samples: samples)
+    let now = Date()
     latestRMS = rms
+    sessionPeakRMS = max(sessionPeakRMS, rms)
     rmsSum += Double(rms)
     rmsMeasurementCount += 1
     let sessionAverage = Float(rmsSum / Double(rmsMeasurementCount))
+    let shouldCheckpoint = now >= nextCheckpointDate
+    let shouldRefreshUI = now.timeIntervalSince(lastUIUpdateTime) >= minimumUIUpdateInterval
+        || shouldCheckpoint
+    if shouldRefreshUI {
+      lastUIUpdateTime = now
+    }
+    let checkpointPeakRMS = sessionPeakRMS
+    if shouldCheckpoint {
+      nextCheckpointDate = now.addingTimeInterval(checkpointInterval)
+    }
 
     DispatchQueue.main.async {
-      self.currentRMS = rms
-      self.averageRMS = sessionAverage
-      if #available(iOS 16.2, *) {
+      if shouldRefreshUI {
+        self.currentRMS = rms
+        self.averageRMS = sessionAverage
+      }
+      self.noiseIntervalRMSSum += Double(rms)
+      self.noiseIntervalRMSCount += 1
+      self.noiseIntervalRMSMinimum = min(self.noiseIntervalRMSMinimum, rms)
+      self.noiseIntervalRMSMaximum = max(self.noiseIntervalRMSMaximum, rms)
+
+      if shouldCheckpoint {
+        let intervalCount = max(self.noiseIntervalRMSCount, 1)
+        let intervalAverage = self.noiseIntervalRMSSum / Double(intervalCount)
+        let intervalMinimum = self.noiseIntervalRMSMinimum == .greatestFiniteMagnitude
+          ? Double(rms)
+          : Double(self.noiseIntervalRMSMinimum)
+        let intervalMaximum = Double(self.noiseIntervalRMSMaximum)
+        let intervalStart = self.noiseIntervalStart
+
+        self.noiseIntervalStart = now
+        self.noiseIntervalRMSSum = 0
+        self.noiseIntervalRMSCount = 0
+        self.noiseIntervalRMSMinimum = .greatestFiniteMagnitude
+        self.noiseIntervalRMSMaximum = 0
+
+        self.persistSessionCheckpoint(
+          averageNoise: intervalAverage,
+          minimumNoise: intervalMinimum,
+          peakNoise: intervalMaximum,
+          intervalStart: intervalStart,
+          processedAt: now
+        )
+      }
+      if shouldRefreshUI, #available(iOS 16.2, *) {
         self.updateLiveActivityIfNeeded()
       }
     }
 
     // El buffer també es passa al classificador YAMNet en una cua serial separada.
+  }
+
+  @MainActor
+  private func persistSessionCheckpoint(
+    averageNoise: Double,
+    minimumNoise: Double,
+    peakNoise: Double,
+    intervalStart: Date,
+    processedAt: Date
+  ) {
+    guard isTracking, currentSessionID != nil else { return }
+
+    let ambientSounds = takeAmbientSoundSummaries()
+    var categoryCounts: [SoundCategory: Int] = [:]
+    for sound in ambientSounds {
+      let category = SoundCategory.category(for: sound.label)
+      categoryCounts[category, default: 0] += sound.count
+    }
+
+    sleepDataManager.addNoiseIntervalSummary(
+      startTime: intervalStart,
+      endTime: processedAt,
+      averageRMS: averageNoise,
+      minimumRMS: minimumNoise,
+      maximumRMS: peakNoise,
+      categoryCounts: categoryCounts
+    )
+    sleepDataManager.updateCurrentSessionSummary(
+      snoreCount: snoreCount,
+      possibleApneaCount: possibleApneaCount,
+      averageNoiseLevel: Double(averageRMS),
+      peakNoiseLevel: Double(sessionPeakRMS)
+    )
+    print("Checkpoint de soroll guardat: \(processedAt.formatted(date: .omitted, time: .standard))")
+  }
+
+  @MainActor
+  private func takeAmbientSoundSummaries() -> [AmbientSoundSummary] {
+    analysisQueue.sync {
+      let summaries = ambientSoundAggregates.map { label, aggregate in
+        AmbientSoundSummary(
+          label: label,
+          startTime: aggregate.startTime,
+          endTime: aggregate.endTime,
+          count: aggregate.count,
+          maximumConfidence: aggregate.maximumConfidence
+        )
+      }
+      ambientSoundAggregates.removeAll(keepingCapacity: false)
+      return summaries
+    }
+  }
+
+  private func recordAmbientSound(label: String, confidence: Double, timestamp: Date) {
+    guard confidence >= ambientSoundMinimumConfidence else { return }
+
+    let normalized = label.lowercased()
+        .replacingOccurrences(of: "_", with: " ")
+        .replacingOccurrences(of: "-", with: " ")
+    guard normalized != "silence", normalized != "inside, small room" else { return }
+    guard normalized != "snoring", normalized != "snort" else { return }
+
+    if var aggregate = ambientSoundAggregates[label] {
+      aggregate.endTime = timestamp
+      aggregate.count += 1
+      aggregate.maximumConfidence = max(aggregate.maximumConfidence, confidence)
+      ambientSoundAggregates[label] = aggregate
+    } else {
+      ambientSoundAggregates[label] = AmbientSoundAggregate(
+        startTime: timestamp,
+        endTime: timestamp,
+        count: 1,
+        maximumConfidence: confidence
+      )
+    }
+  }
+
+  private func isSnoringLabel(_ label: String) -> Bool {
+    let normalized = label
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased()
+    return normalized == "snoring" || normalized == "snore" || normalized == "snores"
   }
 
   private func consumeAudioClassification(
@@ -375,7 +710,10 @@ class SleepTrackingViewModel: ObservableObject {
       }
     }
 
-    let isSnoring = label.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare("snoring") == .orderedSame
+    let isSnoring = isSnoringLabel(label)
+    if !isSnoring {
+      recordAmbientSound(label: label, confidence: confidence, timestamp: timestamp)
+    }
     let snoringProbability = isSnoring ? confidence : 0.0
 
     if isSnoring, confidence >= 0.6 {
@@ -387,6 +725,7 @@ class SleepTrackingViewModel: ObservableObject {
 
       if startsNewEpisode, timestamp.timeIntervalSince(lastBannerTime) >= bannerCooldown {
         lastBannerTime = timestamp
+        print("Ronc acceptat per comptador: \(label) (\(Int(confidence * 100))%)")
         DispatchQueue.main.async { [weak self] in
           guard let self else { return }
           self.snoreBannerConfidence = confidence
@@ -432,6 +771,7 @@ class SleepTrackingViewModel: ObservableObject {
   @MainActor
   private func recordPossibleApneaEvent(_ event: PossibleApneaEvent) {
     possibleApneaCount += 1
+    sleepDataManager.addPossibleApneaEvent(event)
     lastPossibleApneaDuration = event.duration
     lastPossibleApneaLabel = event.recoveryLabel
     possibleApneaSequence += 1
@@ -483,7 +823,7 @@ class SleepTrackingViewModel: ObservableObject {
   private func persistCompletedSnoreEvents() {
     let events = analysisQueue.sync {
       let events = completedSnoreEvents
-      completedSnoreEvents.removeAll(keepingCapacity: true)
+      completedSnoreEvents.removeAll(keepingCapacity: false)
       return events
     }
     events.forEach(sleepDataManager.addSnoreEvent)
@@ -521,8 +861,18 @@ class SleepTrackingViewModel: ObservableObject {
       backgroundNoise: Double(averageRMS),
       latestSound: soundAnalysisLabel,
       possibleApneaCount: possibleApneaCount,
-      updatedAt: Date()
+      updatedAt: Date(),
+      availableMemory: availableMemoryText()
     )
+  }
+
+  private func availableMemoryText() -> String {
+    let bytes = os_proc_available_memory()
+    let formatter = ByteCountFormatter()
+    formatter.countStyle = .memory
+    formatter.allowedUnits = [.useGB, .useMB]
+    formatter.includesUnit = true
+    return formatter.string(fromByteCount: Int64(bytes))
   }
 
   private func resampleForModel(_ samples: [Float]) -> [Float] {

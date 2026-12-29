@@ -8,10 +8,19 @@
 import CoreData
 import SwiftUI
 
+struct AmbientSoundSummary {
+    let label: String
+    let startTime: Date
+    let endTime: Date
+    let count: Int
+    let maximumConfidence: Double
+}
+
 @MainActor
 final class SleepDataManager: ObservableObject {
     @Published private(set) var currentSession: SleepSessionEntity?
     @Published private(set) var currentPhase: SleepPhaseEntity?
+    @Published private(set) var currentNoiseSegment: SleepPhaseEntity?
 
     private let context: NSManagedObjectContext
 
@@ -37,12 +46,113 @@ final class SleepDataManager: ObservableObject {
 
         currentSession = session
         currentPhase = phase
+        currentNoiseSegment = nil
 
         if !saveContext() {
             context.rollback()
             currentSession = nil
             currentPhase = nil
+            currentNoiseSegment = nil
         }
+    }
+
+    func rotateNoiseSegment(
+        at endTime: Date,
+        averageNoise: Double,
+        peakNoise: Double,
+        ambientSounds: [AmbientSoundSummary],
+        createNextSegment: Bool = true
+    ) {
+        guard let session = currentSession,
+              let segment = currentNoiseSegment,
+              let segmentStartTime = segment.startTime else { return }
+
+        segment.endTime = endTime
+        let summaryEvent = SoundEventEntity(context: context)
+        summaryEvent.id = UUID()
+        summaryEvent.eventType = "Noise summary"
+        summaryEvent.startTime = segmentStartTime
+        summaryEvent.endTime = endTime
+        summaryEvent.duration = endTime.timeIntervalSince(segmentStartTime)
+        summaryEvent.intensity = peakNoise
+        summaryEvent.averageRMS = averageNoise
+        summaryEvent.maximumRMS = peakNoise
+        summaryEvent.phase = segment
+
+        for sound in ambientSounds {
+            let event = SoundEventEntity(context: context)
+            event.id = UUID()
+            event.eventType = sound.label
+            event.startTime = sound.startTime
+            event.endTime = sound.endTime
+            event.duration = sound.endTime.timeIntervalSince(sound.startTime)
+            event.intensity = sound.maximumConfidence
+            event.averageConfidence = sound.maximumConfidence
+            event.maximumConfidence = sound.maximumConfidence
+            event.predictionCount = Int32(sound.count)
+            event.phase = segment
+        }
+
+        if createNextSegment {
+            let nextSegment = SleepPhaseEntity(context: context)
+            nextSegment.id = UUID()
+            nextSegment.phaseType = "NoiseSegment"
+            nextSegment.startTime = endTime
+            nextSegment.session = session
+            currentNoiseSegment = nextSegment
+        } else {
+            currentNoiseSegment = nil
+        }
+        saveContext()
+    }
+
+    func addPossibleApneaEvent(_ event: PossibleApneaEvent) {
+        guard let segment = currentNoiseSegment ?? currentPhase else { return }
+
+        let soundEvent = SoundEventEntity(context: context)
+        soundEvent.id = UUID()
+        soundEvent.eventType = "Possible apnea"
+        soundEvent.startTime = event.startTime
+        soundEvent.endTime = event.endTime
+        soundEvent.duration = event.duration
+        soundEvent.intensity = event.recoveryConfidence
+        soundEvent.averageConfidence = event.recoveryConfidence
+        soundEvent.maximumConfidence = event.recoveryConfidence
+        soundEvent.possibleApnea = true
+        soundEvent.phase = segment
+        saveContext()
+    }
+
+    func addNoiseIntervalSummary(
+        startTime: Date,
+        endTime: Date,
+        averageRMS: Double,
+        minimumRMS: Double,
+        maximumRMS: Double,
+        categoryCounts: [SoundCategory: Int]
+    ) {
+        guard let phase = currentPhase else { return }
+
+        let event = SoundEventEntity(context: context)
+        event.id = UUID()
+        event.eventType = "Noise summary"
+        event.startTime = startTime
+        event.endTime = endTime
+        event.duration = endTime.timeIntervalSince(startTime)
+        event.averageRMS = averageRMS
+        event.minimumRMS = minimumRMS
+        event.maximumRMS = maximumRMS
+        event.intensity = maximumRMS
+        event.humanCount = Int32(categoryCounts[.humans] ?? 0)
+        event.animalCount = Int32(categoryCounts[.animals] ?? 0)
+        event.domesticCount = Int32(categoryCounts[.domestic] ?? 0)
+        event.musicCount = Int32(categoryCounts[.music] ?? 0)
+        event.transportCount = Int32(categoryCounts[.transport] ?? 0)
+        event.natureCount = Int32(categoryCounts[.nature] ?? 0)
+        event.urbanCount = Int32(categoryCounts[.urban] ?? 0)
+        event.otherCount = Int32(categoryCounts[.other] ?? 0)
+        event.phase = phase
+        saveContext()
     }
 
     func updateCurrentSessionSummary(
@@ -59,6 +169,7 @@ final class SleepDataManager: ObservableObject {
         session.otherSoundCount = Int32(otherSoundCount)
         session.averageNoiseLevel = averageNoiseLevel
         session.peakNoiseLevel = peakNoiseLevel
+        saveContext()
     }
 
     func saveWeatherSnapshot(_ snapshot: SessionEnvironmentSnapshot, for sessionID: UUID) {
@@ -93,10 +204,12 @@ final class SleepDataManager: ObservableObject {
         let endTime = Date()
         session.endTime = endTime
         currentPhase?.endTime = endTime
+        currentNoiseSegment?.endTime = endTime
 
         if saveContext() {
             currentSession = nil
             currentPhase = nil
+            currentNoiseSegment = nil
         }
     }
 
@@ -155,7 +268,7 @@ final class SleepDataManager: ObservableObject {
     }
 
     func addSnoreEvent(_ summary: SnoreEventSummary) {
-        guard let phase = currentPhase else { return }
+        guard let phase = currentNoiseSegment ?? currentPhase else { return }
 
         let event = SoundEventEntity(context: context)
         event.id = UUID()
