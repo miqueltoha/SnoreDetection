@@ -164,6 +164,13 @@ final class AudioClipCaptureManager {
         }
 
         buffer.frameLength = AVAudioFrameCount(clip.samples.count)
+
+        let peak = clip.samples.reduce(Float.zero) { currentPeak, sample in
+            max(currentPeak, abs(sample))
+        }
+        let normalizationGain: Float = peak > 0.000001 ? 0.85 / peak : 1.0
+        print("🔊 Clip normalitzat: peak=\(peak), gain=\(normalizationGain)")
+
         clip.samples.withUnsafeBufferPointer { source in
             guard
                 let sourceAddress = source.baseAddress,
@@ -171,11 +178,15 @@ final class AudioClipCaptureManager {
             else {
                 return
             }
-            destinationAddress.update(
-                from: sourceAddress,
-                count: clip.samples.count
-            )
+
+            for index in 0..<clip.samples.count {
+                destinationAddress[index] = max(
+                    -1.0,
+                    min(1.0, sourceAddress[index] * normalizationGain)
+                )
+            }
         }
+
         try file.write(from: buffer)
     }
 }

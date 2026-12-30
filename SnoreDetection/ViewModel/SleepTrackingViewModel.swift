@@ -136,8 +136,8 @@ class SleepTrackingViewModel: ObservableObject {
         object: nil,
         queue: nil
       ) { [weak self] _ in
-        self?.analysisQueue.async {
-          self?.isAudioClipPlaybackActive = true
+        DispatchQueue.main.async { [weak self] in
+          self?.pauseAudioForClipPlayback()
         }
       }
     )
@@ -148,8 +148,8 @@ class SleepTrackingViewModel: ObservableObject {
         object: nil,
         queue: nil
       ) { [weak self] _ in
-        self?.analysisQueue.async {
-          self?.isAudioClipPlaybackActive = false
+        DispatchQueue.main.async { [weak self] in
+          self?.resumeAudioAfterClipPlayback()
         }
       }
     )
@@ -219,7 +219,7 @@ class SleepTrackingViewModel: ObservableObject {
   }
 
   private func handleAudioRouteChange(_ notification: Notification) {
-    guard isTracking else { return }
+    guard isTracking, !isAudioClipPlaybackActive else { return }
 
     let reasonValue = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
     let reason = reasonValue.flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
@@ -282,6 +282,11 @@ class SleepTrackingViewModel: ObservableObject {
   ) {
     guard isTracking else {
       print("Recuperació ignorada: la sessió no està activa")
+      return
+    }
+
+    guard !isAudioClipPlaybackActive else {
+      print("Recuperació ajornada: reproducció d'un clip activa")
       return
     }
 
@@ -604,6 +609,34 @@ class SleepTrackingViewModel: ObservableObject {
       } else {
         isTracking = false
       }
+    }
+  }
+
+  private func pauseAudioForClipPlayback() {
+    guard isTracking, !isAudioClipPlaybackActive else { return }
+
+    isAudioClipPlaybackActive = true
+    audioEngine?.pause()
+    print("⏸️ Monitorització pausada per escoltar un clip")
+  }
+
+  private func resumeAudioAfterClipPlayback() {
+    guard isTracking, isAudioClipPlaybackActive else { return }
+
+    isAudioClipPlaybackActive = false
+
+    guard let engine = audioEngine else {
+      restartAudioIfNeeded(reason: "reprendre després d'escoltar un clip")
+      return
+    }
+
+    do {
+      engine.prepare()
+      try engine.start()
+      print("▶️ Monitorització represa després del clip")
+    } catch {
+      print("❌ No s'ha pogut reprendre la monitorització després del clip: \(error.localizedDescription)")
+      restartAudioIfNeeded(reason: "error reprenent després d'escoltar un clip")
     }
   }
 
