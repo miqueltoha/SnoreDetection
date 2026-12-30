@@ -12,6 +12,7 @@ struct ContentView: View {
   @EnvironmentObject var sleepDataManager: SleepDataManager
   @EnvironmentObject var toastManager: ToastManager
   @State private var showAvatar = true // 🔹 Estat per mostrar l'avatar inicialment
+  @State private var hasCompletedActivationThisEntry = false
   
   var body: some View {
     VStack {
@@ -27,10 +28,19 @@ struct ContentView: View {
           }
       } else {
         if appState.isLoggedIn {
-          TrackingView()
+          if hasCompletedActivationThisEntry {
+            TrackingView()
+              .transition(.move(edge: .trailing).combined(with: .opacity))
+              .environmentObject(sleepDataManager)
+              .environmentObject(toastManager)
+          } else {
+            ActivationCarouselView {
+              withAnimation {
+                hasCompletedActivationThisEntry = true
+              }
+            }
             .transition(.move(edge: .trailing).combined(with: .opacity))
-            .environmentObject(sleepDataManager)
-            .environmentObject(toastManager)
+          }
         } else {
           LoginView()
             .transition(.move(edge: .leading).combined(with: .opacity))
@@ -42,6 +52,11 @@ struct ContentView: View {
       //appState.checkLoginStatus()
       NotificationCenter.default.addObserver(forName: NSNotification.Name("UserLoggedIn"), object: nil, queue: .main) { _ in
         appState.isLoggedIn = true
+      }
+    }
+    .onChange(of: appState.isLoggedIn) { isLoggedIn in
+      if !isLoggedIn {
+        hasCompletedActivationThisEntry = false
       }
     }
   }

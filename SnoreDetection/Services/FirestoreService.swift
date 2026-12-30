@@ -1,0 +1,58 @@
+//
+//  FirestoreService.swift
+//  SnoreDetection
+//
+
+import FirebaseFirestore
+import Foundation
+import UIKit
+
+@MainActor
+final class FirestoreService {
+    private let db = Firestore.firestore()
+
+    func saveDebugProfile(userId: String) async {
+        let data: [String: Any] = [
+            "userId": userId,
+            "name": "Debug user",
+            "language": Locale.preferredLanguages.first ?? Locale.current.identifier,
+            "appVersion": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
+            "osVersion": ProcessInfo.processInfo.operatingSystemVersionString,
+            "createdAt": FieldValue.serverTimestamp(),
+            "lastActiveAt": FieldValue.serverTimestamp()
+        ]
+
+        do {
+            try await db.collection("users").document(userId).setData(data, merge: true)
+            print("✅ Perfil escrit a Firestore: users/\(userId)")
+        } catch {
+            print("❌ Error escrivint perfil a Firestore: \(error.localizedDescription)")
+        }
+    }
+
+    func saveDevice(userId: String, fcmToken: String) async {
+        let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? "current-device"
+        let data: [String: Any] = [
+            "fcmToken": fcmToken,
+            "tokenUpdatedAt": FieldValue.serverTimestamp(),
+            "notificationsEnabled": true,
+            "appVersion": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
+            "osVersion": ProcessInfo.processInfo.operatingSystemVersionString,
+            "language": Locale.preferredLanguages.first ?? Locale.current.identifier,
+            "timeZone": TimeZone.current.identifier,
+            "lastActiveAt": FieldValue.serverTimestamp()
+        ]
+
+        do {
+            try await db.collection("users")
+                .document(userId)
+                .collection("devices")
+                .document(deviceId)
+                .setData(data, merge: true)
+
+            print("✅ Dispositiu escrit a Firestore: users/\(userId)/devices/\(deviceId)")
+        } catch {
+            print("❌ Error escrivint dispositiu a Firestore: \(error.localizedDescription)")
+        }
+    }
+}

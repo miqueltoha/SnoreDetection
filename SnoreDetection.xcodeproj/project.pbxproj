@@ -45,6 +45,14 @@
 		C1CBD1B930E41FAE00F06DE4 /* SoundCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1B830E41FAE00F06DE4 /* SoundCatalogService.swift */; };
 		C1CBD1BB30E4224F00F06DE4 /* SoundPlaybackManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1BA30E4224F00F06DE4 /* SoundPlaybackManager.swift */; };
 		C1CBD1BD30E4224F00F06DE4 /* SleepHelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1BC30E4224F00F06DE4 /* SleepHelpView.swift */; };
+		C1CBD1CB30E5276700F06DE4 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = C1CBD1CA30E5276700F06DE4 /* GoogleService-Info.plist */; };
+		C1CBD1D030E5338A00F06DE4 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = C1CBD1CF30E5338A00F06DE4 /* FirebaseCore */; };
+		C1CBD1D230E5338A00F06DE4 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = C1CBD1D130E5338A00F06DE4 /* FirebaseFirestore */; };
+		C1CBD1D430E5338A00F06DE4 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = C1CBD1D330E5338A00F06DE4 /* FirebaseMessaging */; };
+		C1CBD1D630E57E4A00F06DE4 /* FirestoreService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1D530E57E4A00F06DE4 /* FirestoreService.swift */; };
+		C1CBD1D830E57F8D00F06DE4 /* FirebaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1D730E57F8D00F06DE4 /* FirebaseAuthService.swift */; };
+		C1CBD1DA30E5807400F06DE4 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = C1CBD1D930E5807400F06DE4 /* FirebaseAuth */; };
+		C1CBD1DC30E5887300F06DE4 /* ActivationCarouselView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1DB30E5887300F06DE4 /* ActivationCarouselView.swift */; };
 		C1DCA2052D8C1EE80006A46C /* SleepSessionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DCA2042D8C1EE80006A46C /* SleepSessionDetailView.swift */; };
 		C1E241D830DFC614002820E4 /* SnoreCloudBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E241D730DFC614002820E4 /* SnoreCloudBanner.swift */; };
 		C1E241DA30DFCBC0002820E4 /* SoundCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E241D930DFCBC0002820E4 /* SoundCategory.swift */; };
@@ -152,6 +160,10 @@
 		C1CBD1B830E41FAE00F06DE4 /* SoundCatalogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundCatalogService.swift; sourceTree = "<group>"; };
 		C1CBD1BA30E4224F00F06DE4 /* SoundPlaybackManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPlaybackManager.swift; sourceTree = "<group>"; };
 		C1CBD1BC30E4224F00F06DE4 /* SleepHelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepHelpView.swift; sourceTree = "<group>"; };
+		C1CBD1CA30E5276700F06DE4 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		C1CBD1D530E57E4A00F06DE4 /* FirestoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreService.swift; sourceTree = "<group>"; };
+		C1CBD1D730E57F8D00F06DE4 /* FirebaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseAuthService.swift; sourceTree = "<group>"; };
+		C1CBD1DB30E5887300F06DE4 /* ActivationCarouselView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivationCarouselView.swift; sourceTree = "<group>"; };
 		C1DCA2042D8C1EE80006A46C /* SleepSessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepSessionDetailView.swift; sourceTree = "<group>"; };
 		C1E241D730DFC614002820E4 /* SnoreCloudBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoreCloudBanner.swift; sourceTree = "<group>"; };
 		C1E241D930DFCBC0002820E4 /* SoundCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundCategory.swift; sourceTree = "<group>"; };
@@ -196,6 +208,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C1CBD1D430E5338A00F06DE4 /* FirebaseMessaging in Frameworks */,
+				C1CBD1D030E5338A00F06DE4 /* FirebaseCore in Frameworks */,
+				C1CBD1D230E5338A00F06DE4 /* FirebaseFirestore in Frameworks */,
+				C1CBD1DA30E5807400F06DE4 /* FirebaseAuth in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -264,6 +280,7 @@
 				C108BD412D8830E6004FAEF0 /* Assets.xcassets */,
 				C108BD462D8830E6004FAEF0 /* Persistence.swift */,
 				C108BD4B2D8830E6004FAEF0 /* SnoreDetection.entitlements */,
+				C1CBD1CA30E5276700F06DE4 /* GoogleService-Info.plist */,
 				C108BD4C2D8830E6004FAEF0 /* Info.plist */,
 				C108BD482D8830E6004FAEF0 /* SnoreDetection.xcdatamodeld */,
 				C108BD432D8830E6004FAEF0 /* Preview Content */,
@@ -315,6 +332,8 @@
 				C1E2421F30E1747C002820E4 /* LocationWeatherManager.swift */,
 				C1CBD1B830E41FAE00F06DE4 /* SoundCatalogService.swift */,
 				C1CBD1BA30E4224F00F06DE4 /* SoundPlaybackManager.swift */,
+				C1CBD1D530E57E4A00F06DE4 /* FirestoreService.swift */,
+				C1CBD1D730E57F8D00F06DE4 /* FirebaseAuthService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -337,6 +356,7 @@
 				C12A624F30B304FF00E87753 /* SessionPreparationView.swift */,
 				C1E241D730DFC614002820E4 /* SnoreCloudBanner.swift */,
 				C1CBD1BC30E4224F00F06DE4 /* SleepHelpView.swift */,
+				C1CBD1DB30E5887300F06DE4 /* ActivationCarouselView.swift */,
 			);
 			path = View;
 			sourceTree = "<group>";
@@ -428,6 +448,12 @@
 				C1E241F230E06223002820E4 /* PBXTargetDependency */,
 			);
 			name = SnoreDetection;
+			packageProductDependencies = (
+				C1CBD1CF30E5338A00F06DE4 /* FirebaseCore */,
+				C1CBD1D130E5338A00F06DE4 /* FirebaseFirestore */,
+				C1CBD1D330E5338A00F06DE4 /* FirebaseMessaging */,
+				C1CBD1D930E5807400F06DE4 /* FirebaseAuth */,
+			);
 			productName = SnoreDetection;
 			productReference = C108BD3A2D8830E4004FAEF0 /* SnoreDetection.app */;
 			productType = "com.apple.product-type.application";
@@ -525,6 +551,9 @@
 				Base,
 			);
 			mainGroup = C108BD312D8830E4004FAEF0;
+			packageReferences = (
+				C1CBD1CE30E5338900F06DE4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			productRefGroup = C108BD3B2D8830E4004FAEF0 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -544,6 +573,7 @@
 			files = (
 				C108BD452D8830E6004FAEF0 /* Preview Assets.xcassets in Resources */,
 				C108BD422D8830E6004FAEF0 /* Assets.xcassets in Resources */,
+				C1CBD1CB30E5276700F06DE4 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -597,7 +627,9 @@
 				C1169E9430E3DCED00391408 /* AudioClipCaptureManager.swift in Sources */,
 				C1AA1DDF2D8F351400B523A2 /* ToastManager.swift in Sources */,
 				C18F15602D90157B0030810B /* ToastViewModifier+Extensions.swift in Sources */,
+				C1CBD1D830E57F8D00F06DE4 /* FirebaseAuthService.swift in Sources */,
 				C1E2420030E146A3002820E4 /* LiveActivityManager.swift in Sources */,
+				C1CBD1DC30E5887300F06DE4 /* ActivationCarouselView.swift in Sources */,
 				C12A624A30B301BE00E87753 /* SnoreEventTracker.swift in Sources */,
 				C108BD3E2D8830E4004FAEF0 /* SnoreDetectionApp.swift in Sources */,
 				C124C19D2DB39792000D804F /* SleepClockSelector.swift in Sources */,
@@ -605,6 +637,7 @@
 				C12A625030B304FF00E87753 /* SessionPreparationView.swift in Sources */,
 				C1E2420230E15C2F002820E4 /* YAMNetClassifier.swift in Sources */,
 				C1AA1DCE2D8D701900B523A2 /* AudioRecorderManager.swift in Sources */,
+				C1CBD1D630E57E4A00F06DE4 /* FirestoreService.swift in Sources */,
 				C1E2420430E15E13002820E4 /* YAMNet 2.mlpackage in Sources */,
 				C1CBD1BD30E4224F00F06DE4 /* SleepHelpView.swift in Sources */,
 				C1FBF9B62D888F7200AAC9CF /* PushNotificationManager.swift in Sources */,
@@ -1074,6 +1107,40 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		C1CBD1CE30E5338900F06DE4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 12.8.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C1CBD1CF30E5338A00F06DE4 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C1CBD1CE30E5338900F06DE4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		C1CBD1D130E5338A00F06DE4 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C1CBD1CE30E5338900F06DE4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+		C1CBD1D330E5338A00F06DE4 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C1CBD1CE30E5338900F06DE4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+		C1CBD1D930E5807400F06DE4 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C1CBD1CE30E5338900F06DE4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCVersionGroup section */
 		C108BD482D8830E6004FAEF0 /* SnoreDetection.xcdatamodeld */ = {
