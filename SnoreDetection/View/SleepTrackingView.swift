@@ -138,6 +138,23 @@ struct SleepTrackingView: View {
       }
     }
     .toastView(toastManager: toastManager)
+    .alert(
+      "No es pot iniciar la sessió",
+      isPresented: Binding(
+        get: { viewModel.startTrackingError != nil },
+        set: { isPresented in
+          if !isPresented {
+            viewModel.startTrackingError = nil
+          }
+        }
+      )
+    ) {
+      Button("D'acord", role: .cancel) {
+        viewModel.startTrackingError = nil
+      }
+    } message: {
+      Text(viewModel.startTrackingError ?? "")
+    }
   }
 
   private func toggleTracking() {

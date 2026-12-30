@@ -6,19 +6,30 @@
 //
 
 import SwiftUI
+import UIKit
 
 @main
 struct SnoreDetectionApp: App {
   @StateObject private var appState = AppState()
   @StateObject private var sleepDataManager = SleepDataManager()
+  @StateObject private var soundCatalogService = SoundCatalogService()
+  @StateObject private var soundPlaybackManager = SoundPlaybackManager()
   @StateObject var toastManager = ToastManager()
   let persistenceController = PersistenceController.shared
+
+  init() {
+    if #available(iOS 16.2, *) {
+      LiveActivityManager.shared.endAllActivitiesImmediately()
+    }
+  }
   
   var body: some Scene {
     WindowGroup {
       ContentView()
         .environmentObject(appState)
         .environmentObject(sleepDataManager)
+        .environmentObject(soundCatalogService)
+        .environmentObject(soundPlaybackManager)
         .environmentObject(toastManager)
         .environment(\.managedObjectContext, persistenceController.container.viewContext)
         .onAppear {
@@ -26,6 +37,11 @@ struct SnoreDetectionApp: App {
             if let token = notification.object as? Data {
               appState.pushNotificationManager.updateDeviceToken(token)
             }
+          }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
+          if #available(iOS 16.2, *) {
+            LiveActivityManager.shared.endAllActivitiesImmediately()
           }
         }
     }

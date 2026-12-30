@@ -90,6 +90,24 @@ final class LiveActivityManager {
         }
     }
 
+    /// Elimina qualsevol Live Activity que hagi quedat activa després que
+    /// el procés anterior de l'app fos finalitzat.
+    func endAllActivitiesImmediately() {
+        let activities = Activity<SnoreLiveActivityAttributes>.activities
+        activity = nil
+
+        guard !activities.isEmpty else {
+            return
+        }
+
+        Task {
+            for activity in activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            print("Live Activities antigues eliminades: \(activities.count)")
+        }
+    }
+
     private func endExistingActivityIfNeeded() {
         guard let existingActivity = Activity<SnoreLiveActivityAttributes>.activities.first else {
             return

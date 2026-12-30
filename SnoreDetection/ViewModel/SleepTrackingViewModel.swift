@@ -11,9 +11,11 @@ import ActivityKit
 import AVFoundation
 import Accelerate
 import Combine
+import UIKit
 
 class SleepTrackingViewModel: ObservableObject {
   @Published var isTracking = false
+  @Published var startTrackingError: String?
   @Published var currentRMS: Float = 0.0
   @Published var averageRMS: Float = 0.0
   @Published var soundAnalysisLabel: String = "Sin clasificar"
@@ -331,6 +333,8 @@ class SleepTrackingViewModel: ObservableObject {
 
   @MainActor
   func startTracking(tags: Set<SleepContextTag> = []) {
+    guard canStartTracking() else { return }
+
     print("Dins de startAudioEngine()...")
     currentRMS = 0
     averageRMS = 0
@@ -395,6 +399,31 @@ class SleepTrackingViewModel: ObservableObject {
         startLiveActivity()
       }
     }
+  }
+
+  @MainActor
+  private func canStartTracking() -> Bool {
+    let device = UIDevice.current
+    device.isBatteryMonitoringEnabled = true
+
+    let batteryLevel = device.batteryLevel
+    let batteryState = device.batteryState
+    let isCharging = batteryState == .charging || batteryState == .full
+    let hasEnoughBattery = batteryLevel >= 0.60
+
+    guard hasEnoughBattery || isCharging else {
+      let percentage = batteryLevel >= 0
+        ? "(Int(batteryLevel * 100))%"
+        : "desconegut"
+
+      startTrackingError = "La sessió necessita més d’un 60% de bateria o l’iPhone connectat al carregador. Bateria actual: (percentage)."
+      print("⛔️ Sessió no iniciada: bateria insuficient ((percentage)), estat: (batteryState.rawValue)")
+      return false
+    }
+
+    startTrackingError = nil
+    print("🔋 Bateria validada: (Int(max(batteryLevel, 0) * 100))%, carregant: (isCharging)")
+    return true
   }
 
   @MainActor
