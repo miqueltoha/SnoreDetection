@@ -99,6 +99,25 @@ final class LocationWeatherManager: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    func requestWhenInUsePermission() async -> Bool {
+        switch locationManager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways:
+            return true
+        case .denied, .restricted:
+            return false
+        case .notDetermined:
+            return await withCheckedContinuation { continuation in
+                locationContinuation = nil
+                permissionContinuation = continuation
+                locationManager.requestWhenInUseAuthorization()
+            }
+        @unknown default:
+            return false
+        }
+    }
+
+    private var permissionContinuation: CheckedContinuation<Bool, Never>?
+
     private func requestCurrentLocation() async -> CLLocation? {
         let status = locationManager.authorizationStatus
 
@@ -126,19 +145,32 @@ final class LocationWeatherManager: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        guard let continuation = locationContinuation else { return }
-
         switch manager.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways:
+            if let permissionContinuation {
+                self.permissionContinuation = nil
+                permissionContinuation.resume(returning: true)
+                return
+            }
+
             locationManager.requestLocation()
         case .denied, .restricted:
-            locationContinuation = nil
-            continuation.resume(returning: nil)
+            if let permissionContinuation {
+                self.permissionContinuation = nil
+                permissionContinuation.resume(returning: false)
+            }
+
+            if let locationContinuation {
+                self.locationContinuation = nil
+                locationContinuation.resume(returning: nil)
+            }
         case .notDetermined:
             break
         @unknown default:
+            permissionContinuation?.resume(returning: false)
+            permissionContinuation = nil
+            locationContinuation?.resume(returning: nil)
             locationContinuation = nil
-            continuation.resume(returning: nil)
         }
     }
 

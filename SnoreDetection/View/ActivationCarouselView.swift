@@ -7,15 +7,18 @@ struct ActivationCarouselView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
 
+    @AppStorage("onboardingNickname") private var nickname = ""
     @AppStorage("onboardingBirthYear") private var birthYear = 1990
-    @AppStorage("onboardingWeight") private var weight = 70.0
-    @AppStorage("onboardingHeight") private var height = 170.0
+    @AppStorage("onboardingWeightKg") private var weightKg = 70.0
+    @AppStorage("onboardingHeightCm") private var heightCm = 170.0
+    @AppStorage("onboardingWeightUnit") private var weightUnit = "kg"
+    @AppStorage("onboardingHeightUnit") private var heightUnit = "cm"
     @State private var bedtime = UserDefaults.standard.object(forKey: "onboardingBedtime") as? Date ?? Date()
 
     @State private var selectedPage = 0
     @State private var isRequestingPermission = false
 
-    private let subscriptionPage = 9
+    private let subscriptionPage = 10
 
     var body: some View {
         ZStack {
@@ -29,17 +32,23 @@ struct ActivationCarouselView: View {
             VStack(spacing: 0) {
                 HStack {
                     if selectedPage > 0 {
-                        Button("Enrere") {
+                        Button {
                             withAnimation { selectedPage -= 1 }
+                        } label: {
+                            Label("Enrere", systemImage: "chevron.left")
+                                .font(.subheadline.weight(.semibold))
                         }
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(.white.opacity(0.12))
+                        .clipShape(Capsule())
+                    } else {
+                        Color.clear
+                            .frame(width: 92, height: 36)
                     }
 
                     Spacer()
-
-                    Text("\(selectedPage + 1)/\(subscriptionPage + 1)")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.7))
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
@@ -55,21 +64,20 @@ struct ActivationCarouselView: View {
                     if isRequestingPermission || subscriptionManager.isLoading {
                         ProgressView()
                             .tint(.black)
-                            .frame(maxWidth: .infinity)
+                            .frame(width: 230, height: 22)
                     } else {
                         Text(primaryButtonTitle)
                             .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
+                            .frame(width: 230)
+                            .padding(.vertical, 13)
                     }
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.white)
                 .foregroundStyle(.black)
-                .controlSize(.large)
+                .controlSize(.regular)
                 .disabled(isRequestingPermission || subscriptionManager.isLoading)
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
+                .padding(.bottom, 20)
             }
         }
         .preferredColorScheme(.dark)
@@ -92,14 +100,17 @@ struct ActivationCarouselView: View {
             InformationPage(
                 systemImage: "lock.shield.fill",
                 title: "Respectem la teva privacitat",
-                message: "Les dades de son es processen al teu dispositiu i només se sincronitzen amb iCloud si tu ho decideixes.",
+                message: "En els propers passos et demanarem permís per accedir a determinada informació, sempre amb l’objectiu d’oferir-te el millor servei. Després podràs gestionar aquests permisos des del menú de configuració del teu iPhone.",
                 accentColor: .purple
             )
         case 2:
             ProfilePage(
+                nickname: $nickname,
                 birthYear: $birthYear,
-                weight: $weight,
-                height: $height
+                weightKg: $weightKg,
+                heightCm: $heightCm,
+                weightUnit: $weightUnit,
+                heightUnit: $heightUnit
             )
         case 3:
             BedtimePage(bedtime: $bedtime)
@@ -125,13 +136,20 @@ struct ActivationCarouselView: View {
                 isOptional: false
             )
         case 7:
+            PermissionPage(
+                systemImage: "location.fill",
+                title: "Meteorologia i altitud",
+                message: "Healthy Sleep utilitza la ubicació mentre l’app és en ús per obtenir dades meteorològiques i l’altitud aproximada de la sessió. No fem seguiment continu.",
+                isOptional: true
+            )
+        case 8:
             InformationPage(
                 systemImage: "icloud.and.arrow.up.fill",
                 title: "Les teves dades, sempre disponibles",
-                message: "CloudKit permet sincronitzar les dades de Core Data entre els teus dispositius Apple sense crear cap compte a Healthy Sleep.",
+                message: "Pots guardar i sincronitzar les teves dades de Healthy Sleep amb el teu espai privat d’iCloud per recuperar-les quan canviïs de dispositiu Apple, sense crear cap compte a Healthy Sleep.",
                 accentColor: .cyan
             )
-        case 8:
+        case 9:
             SafetyPage()
         default:
             SubscriptionPage(
@@ -173,6 +191,8 @@ struct ActivationCarouselView: View {
             requestNotifications()
         case 6:
             requestMicrophone()
+        case 7:
+            requestLocation()
         default:
             advance()
         }
@@ -212,6 +232,15 @@ struct ActivationCarouselView: View {
             }
         }
     }
+
+    private func requestLocation() {
+        isRequestingPermission = true
+        Task { @MainActor in
+            _ = await LocationWeatherManager.shared.requestWhenInUsePermission()
+            isRequestingPermission = false
+            advance()
+        }
+    }
 }
 
 private struct InformationPage: View {
@@ -247,25 +276,175 @@ private struct InformationPage: View {
 }
 
 private struct ProfilePage: View {
+    @Binding var nickname: String
     @Binding var birthYear: Int
-    @Binding var weight: Double
-    @Binding var height: Double
+    @Binding var weightKg: Double
+    @Binding var heightCm: Double
+    @Binding var weightUnit: String
+    @Binding var heightUnit: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            PageHeader(systemImage: "person.crop.circle.badge.checkmark", title: "Anàlisi personalitzat", message: "Algunes dades bàsiques ens ajuden a contextualitzar millor els resultats.")
+        VStack(alignment: .leading, spacing: 18) {
+            PageHeader(
+                systemImage: "person.crop.circle.badge.checkmark",
+                title: "Anàlisi personalitzat",
+                message: "Aquestes dades ens ajuden a personalitzar la comunicació i, si escau, l’anàlisi."
+            )
 
-            Group {
-                Stepper("Any de naixement: \(birthYear)", value: $birthYear, in: 1920...2010)
-                Stepper("Pes: \(weight, specifier: "%.0f") kg", value: $weight, in: 30...250, step: 1)
-                Stepper("Alçada: \(height, specifier: "%.0f") cm", value: $height, in: 100...230, step: 1)
+            TextField("Nom o sobrenom (opcional)", text: $nickname)
+                .textInputAutocapitalization(.words)
+                .padding()
+                .background(.white.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+
+            VStack(spacing: 0) {
+                MeasurementRow(
+                    title: "Pes",
+                    valueText: weightBinding.wrappedValue.formatted(.number.precision(.fractionLength(0))),
+                    unit: weightUnit,
+                    units: ["kg", "lb"],
+                    selectedUnit: $weightUnit,
+                    decrement: { adjustWeight(by: -1) },
+                    increment: { adjustWeight(by: 1) }
+                )
+
+                Divider()
+                    .overlay(.white.opacity(0.15))
+
+                MeasurementRow(
+                    title: "Alçada",
+                    valueText: heightBinding.wrappedValue.formatted(
+                        .number.precision(.fractionLength(heightUnit == "cm" ? 0 : 1))
+                    ),
+                    unit: heightUnit,
+                    units: ["cm", "ft"],
+                    selectedUnit: $heightUnit,
+                    decrement: { adjustHeight(by: -1) },
+                    increment: { adjustHeight(by: 1) }
+                )
             }
-            .padding()
+            .padding(.horizontal, 16)
             .background(.white.opacity(0.1))
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
-            Spacer(minLength: 120)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Any de naixement")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.75))
+
+                Picker("Any de naixement", selection: $birthYear) {
+                    ForEach(1920...2010, id: \.self) { year in
+                        Text(String(year)).tag(year)
+                    }
+                }
+                .pickerStyle(.wheel)
+                .frame(height: 110)
+                .clipped()
+                .background(.white.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+
+            Spacer(minLength: 50)
         }
+        .foregroundStyle(.white)
+    }
+
+    private func adjustWeight(by amount: Double) {
+        let nextValue = weightBinding.wrappedValue + amount
+        weightBinding.wrappedValue = min(max(nextValue, weightRange.lowerBound), weightRange.upperBound)
+    }
+
+    private func adjustHeight(by amount: Double) {
+        let nextValue = heightBinding.wrappedValue + (heightUnit == "cm" ? amount : amount / 10)
+        heightBinding.wrappedValue = min(max(nextValue, heightRange.lowerBound), heightRange.upperBound)
+    }
+
+    private var weightBinding: Binding<Double> {
+        Binding(
+            get: { weightUnit == "kg" ? weightKg : weightKg * 2.20462 },
+            set: { weightKg = weightUnit == "kg" ? $0 : $0 / 2.20462 }
+        )
+    }
+
+    private var heightBinding: Binding<Double> {
+        Binding(
+            get: { heightUnit == "cm" ? heightCm : heightCm / 30.48 },
+            set: { heightCm = heightUnit == "cm" ? $0 : $0 * 30.48 }
+        )
+    }
+
+    private var weightLabel: String {
+        let value = weightBinding.wrappedValue
+        return "Pes: \(value.formatted(.number.precision(.fractionLength(0)))) \(weightUnit)"
+    }
+
+    private var heightLabel: String {
+        let value = heightBinding.wrappedValue
+        let precision = heightUnit == "cm" ? 0 : 1
+        return "Alçada: \(value.formatted(.number.precision(.fractionLength(precision)))) \(heightUnit)"
+    }
+
+    private var weightRange: ClosedRange<Double> {
+        weightUnit == "kg" ? 30...250 : 66...551
+    }
+
+    private var heightRange: ClosedRange<Double> {
+        heightUnit == "cm" ? 100...230 : 3.3...7.5
+    }
+
+    private var weightStep: Double {
+        weightUnit == "kg" ? 1 : 1
+    }
+
+    private var heightStep: Double {
+        heightUnit == "cm" ? 1 : 0.1
+    }
+}
+
+private struct MeasurementRow: View {
+    let title: String
+    let valueText: String
+    let unit: String
+    let units: [String]
+    @Binding var selectedUnit: String
+    let decrement: () -> Void
+    let increment: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.headline)
+
+                Spacer()
+
+                Button(action: decrement) {
+                    Image(systemName: "minus")
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.bordered)
+                .tint(.white.opacity(0.8))
+
+                Text(valueText)
+                    .font(.headline.monospacedDigit())
+                    .frame(minWidth: 48)
+
+                Button(action: increment) {
+                    Image(systemName: "plus")
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.bordered)
+                .tint(.white.opacity(0.8))
+            }
+
+            Picker("Unitat de \(title.lowercased())", selection: $selectedUnit) {
+                ForEach(units, id: \.self) { unit in
+                    Text(unit).tag(unit)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+        .padding(.vertical, 12)
     }
 }
 

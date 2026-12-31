@@ -847,7 +847,7 @@
 				INFOPLIST_FILE = SnoreDetection/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ronquera;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Les dades de salut es processen només al dispositiu per analitzar les fases del son, la freqüència cardíaca i la qualitat dels roncs.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "La ubicació s'utilitza per obtenir el temps i l'entorn de la sessió de son.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Healthy Sleep utilitza la teva ubicació per obtenir dades meteorològiques i l’altitud aproximada de la sessió.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "El micròfon s'utilitza durant la sessió per detectar roncs i altres sons del son.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -883,7 +883,7 @@
 				INFOPLIST_FILE = SnoreDetection/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ronquera;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Les dades de salut es processen només al dispositiu per analitzar les fases del son, la freqüència cardíaca i la qualitat dels roncs.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "La ubicació s'utilitza per obtenir el temps i l'entorn de la sessió de son.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Healthy Sleep utilitza la teva ubicació per obtenir dades meteorològiques i l’altitud aproximada de la sessió.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "El micròfon s'utilitza durant la sessió per detectar roncs i altres sons del son.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
