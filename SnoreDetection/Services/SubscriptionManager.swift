@@ -7,6 +7,11 @@ final class SubscriptionManager: ObservableObject {
 
     @Published private(set) var monthlyProduct: Product?
     @Published private(set) var isPremium = false
+    @Published private(set) var subscriptionProductID: String?
+    @Published private(set) var subscriptionTransactionID: String?
+    @Published private(set) var subscriptionOriginalTransactionID: String?
+    @Published private(set) var subscriptionPurchaseDate: Date?
+    @Published private(set) var subscriptionExpirationDate: Date?
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
 
@@ -82,7 +87,7 @@ final class SubscriptionManager: ObservableObject {
     }
 
     func refreshEntitlement() async {
-        var hasPremiumEntitlement = false
+        var currentSubscription: Transaction?
 
         for await verificationResult in Transaction.currentEntitlements {
             guard let transaction = try? checkVerified(verificationResult) else {
@@ -90,11 +95,42 @@ final class SubscriptionManager: ObservableObject {
             }
 
             if transaction.productID == Self.monthlyProductID {
-                hasPremiumEntitlement = true
+                currentSubscription = transaction
+                break
             }
         }
 
-        isPremium = hasPremiumEntitlement
+        isPremium = currentSubscription != nil
+        subscriptionProductID = currentSubscription?.productID
+        subscriptionTransactionID = currentSubscription.map { String($0.id) }
+        subscriptionOriginalTransactionID = currentSubscription.map { String($0.originalID) }
+        subscriptionPurchaseDate = currentSubscription?.purchaseDate
+        subscriptionExpirationDate = currentSubscription?.expirationDate
+    }
+
+    var subscriptionMetadata: [String: Any] {
+        var metadata: [String: Any] = [
+            "isActive": isPremium,
+            "checkedAt": Date()
+        ]
+
+        if let subscriptionProductID {
+            metadata["productId"] = subscriptionProductID
+        }
+        if let subscriptionTransactionID {
+            metadata["transactionId"] = subscriptionTransactionID
+        }
+        if let subscriptionOriginalTransactionID {
+            metadata["originalTransactionId"] = subscriptionOriginalTransactionID
+        }
+        if let subscriptionPurchaseDate {
+            metadata["purchaseDate"] = subscriptionPurchaseDate
+        }
+        if let subscriptionExpirationDate {
+            metadata["expirationDate"] = subscriptionExpirationDate
+        }
+
+        return metadata
     }
 
     private func observeTransactionUpdates() async {

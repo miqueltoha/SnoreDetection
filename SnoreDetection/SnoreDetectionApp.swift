@@ -74,6 +74,8 @@ struct SnoreDetectionApp: App {
     @StateObject private var firebaseAuthService = FirebaseAuthService()
     @StateObject private var subscriptionManager = SubscriptionManager()
     @StateObject var toastManager = ToastManager()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var didSyncCurrentSession = false
     let persistenceController = PersistenceController.shared
 
     init() {
@@ -96,6 +98,14 @@ struct SnoreDetectionApp: App {
                 .environmentObject(toastManager)
                 .task {
                     await firebaseAuthService.signInAndSyncDebugProfile()
+                    syncCurrentSessionIfNeeded()
+                }
+                .onChange(of: scenePhase) { newPhase in
+                    if newPhase == .active {
+                        syncCurrentSessionIfNeeded()
+                    } else if newPhase == .background {
+                        didSyncCurrentSession = false
+                    }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: Notification.Name("DidReceiveFCMToken"))) { notification in
                     guard let token = notification.object as? String else {
@@ -123,6 +133,18 @@ struct SnoreDetectionApp: App {
                         LiveActivityManager.shared.endAllActivitiesImmediately()
                     }
                 }
+        }
+    }
+
+    private func syncCurrentSessionIfNeeded() {
+        guard !didSyncCurrentSession else {
+            return
+        }
+
+        didSyncCurrentSession = true
+        Task { @MainActor in
+            await subscriptionManager.refreshEntitlement()
+            await firebaseAuthService.updateSession(subscription: subscriptionManager.subscriptionMetadata)
         }
     }
 }

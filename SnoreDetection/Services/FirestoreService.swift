@@ -55,4 +55,43 @@ final class FirestoreService {
             print("❌ Error escrivint dispositiu a Firestore: \(error.localizedDescription)")
         }
     }
+
+    func updateSession(userId: String, subscription: [String: Any]) async {
+        let data: [String: Any] = [
+            "subscription": subscription,
+            "lastActiveAt": FieldValue.serverTimestamp()
+        ]
+
+        do {
+            try await db.collection("users").document(userId).setData(data, merge: true)
+            print("✅ Sessió actualitzada a Firestore: users/\(userId)")
+        } catch {
+            print("❌ Error actualitzant la sessió a Firestore: \(error.localizedDescription)")
+        }
+    }
+
+    func saveOnboarding(
+        userId: String,
+        profile: [String: Any],
+        permissions: [String: Any],
+        subscription: [String: Any]
+    ) async -> Bool {
+        let data: [String: Any] = [
+            "profile": profile,
+            "permissions": permissions,
+            "subscription": subscription,
+            "onboardingVersion": 1,
+            "onboardingCompletedAt": FieldValue.serverTimestamp(),
+            "lastActiveAt": FieldValue.serverTimestamp()
+        ]
+
+        do {
+            try await db.collection("users").document(userId).setData(data, merge: true)
+            print("✅ Onboarding escrit a Firestore: users/\(userId)")
+            return true
+        } catch {
+            print("❌ Error escrivint onboarding a Firestore: \(error.localizedDescription)")
+            return false
+        }
+    }
 }

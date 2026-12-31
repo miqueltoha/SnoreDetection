@@ -51,4 +51,39 @@ final class FirebaseAuthService: ObservableObject {
         await firestoreService.saveDevice(userId: userId, fcmToken: token)
         pendingFCMToken = nil
     }
+
+    func updateSession(subscription: [String: Any]) async {
+        if userId == nil {
+            await signInAndSyncDebugProfile()
+        }
+
+        guard let userId else {
+            print("❌ No s'ha pogut actualitzar la sessió: falta l'usuari anònim")
+            return
+        }
+
+        await firestoreService.updateSession(userId: userId, subscription: subscription)
+    }
+
+    func saveOnboarding(
+        profile: [String: Any],
+        permissions: [String: Any],
+        subscription: [String: Any]
+    ) async -> Bool {
+        if userId == nil {
+            await signInAndSyncDebugProfile()
+        }
+
+        guard let userId else {
+            print("❌ No s'ha pogut guardar l'onboarding: falta l'usuari anònim")
+            return false
+        }
+
+        return await firestoreService.saveOnboarding(
+            userId: userId,
+            profile: profile,
+            permissions: permissions,
+            subscription: subscription
+        )
+    }
 }

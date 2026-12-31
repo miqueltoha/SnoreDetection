@@ -5,6 +5,7 @@ struct ActivationCarouselView: View {
     let onComplete: () -> Void
 
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var firebaseAuthService: FirebaseAuthService
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
 
     @AppStorage("onboardingNickname") private var nickname = ""
@@ -17,6 +18,11 @@ struct ActivationCarouselView: View {
 
     @State private var selectedPage = 0
     @State private var isRequestingPermission = false
+    @State private var healthKitAuthorized = false
+    @State private var notificationsAuthorized = false
+    @State private var microphoneAuthorized = false
+    @State private var locationAuthorized = false
+    @State private var onboardingSyncError: String?
 
     private let subscriptionPage = 10
 
@@ -58,6 +64,14 @@ struct ActivationCarouselView: View {
                         .padding(.horizontal, 24)
                         .padding(.top, 28)
                         .padding(.bottom, 24)
+                }
+
+                if let onboardingSyncError {
+                    Text(onboardingSyncError)
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
                 }
 
                 Button(action: handlePrimaryAction) {
@@ -171,14 +185,14 @@ struct ActivationCarouselView: View {
     private func handlePrimaryAction() {
         guard selectedPage < subscriptionPage else {
             if subscriptionManager.isPremium {
-                onComplete()
+                finishOnboarding()
                 return
             }
 
-            Task {
+            Task { @MainActor in
                 let didSubscribe = await subscriptionManager.purchaseMonthlySubscription()
                 if didSubscribe {
-                    onComplete()
+                    finishOnboarding()
                 }
             }
             return
@@ -193,6 +207,8 @@ struct ActivationCarouselView: View {
             requestMicrophone()
         case 7:
             requestLocation()
+        case 9:
+            prepareSubscription()
         default:
             advance()
         }
@@ -206,9 +222,9 @@ struct ActivationCarouselView: View {
 
     private func requestHealthKit() {
         isRequestingPermission = true
-        Task {
+        Task { @MainActor in
             let healthKitManager = HealthKitManager()
-            _ = await healthKitManager.requestReadAuthorization()
+            healthKitAuthorized = await healthKitManager.requestReadAuthorization()
             isRequestingPermission = false
             advance()
         }
@@ -216,8 +232,8 @@ struct ActivationCarouselView: View {
 
     private func requestNotifications() {
         isRequestingPermission = true
-        Task {
-            _ = await appState.pushNotificationManager.requestLocalNotificationAuthorization()
+        Task { @MainActor in
+            notificationsAuthorized = await appState.pushNotificationManager.requestLocalNotificationAuthorization()
             isRequestingPermission = false
             advance()
         }
@@ -225,8 +241,9 @@ struct ActivationCarouselView: View {
 
     private func requestMicrophone() {
         isRequestingPermission = true
-        AVAudioSession.sharedInstance().requestRecordPermission { _ in
+        AVAudioSession.sharedInstance().requestRecordPermission { granted in
             Task { @MainActor in
+                microphoneAuthorized = granted
                 isRequestingPermission = false
                 advance()
             }
@@ -236,10 +253,68 @@ struct ActivationCarouselView: View {
     private func requestLocation() {
         isRequestingPermission = true
         Task { @MainActor in
-            _ = await LocationWeatherManager.shared.requestWhenInUsePermission()
+            locationAuthorized = await LocationWeatherManager.shared.requestWhenInUsePermission()
             isRequestingPermission = false
             advance()
         }
+    }
+
+    private func prepareSubscription() {
+        isRequestingPermission = true
+        onboardingSyncError = nil
+
+        Task { @MainActor in
+            let didSave = await saveOnboarding(subscription: [
+                "isActive": false,
+                "status": "awaitingPurchase"
+            ])
+
+            isRequestingPermission = false
+            if didSave {
+                advance()
+            }
+        }
+    }
+
+    private func finishOnboarding() {
+        isRequestingPermission = true
+        onboardingSyncError = nil
+
+        Task { @MainActor in
+            let didSave = await saveOnboarding(subscription: subscriptionManager.subscriptionMetadata)
+            isRequestingPermission = false
+
+            if didSave {
+                onComplete()
+            }
+        }
+    }
+
+    private func saveOnboarding(subscription: [String: Any]) async -> Bool {
+        let didSave = await firebaseAuthService.saveOnboarding(
+            profile: [
+                "nickname": nickname,
+                "birthYear": birthYear,
+                "weightKg": weightKg,
+                "heightCm": heightCm,
+                "weightUnit": weightUnit,
+                "heightUnit": heightUnit,
+                "bedtime": bedtime
+            ],
+            permissions: [
+                "healthKit": healthKitAuthorized,
+                "notifications": notificationsAuthorized,
+                "microphone": microphoneAuthorized,
+                "location": locationAuthorized
+            ],
+            subscription: subscription
+        )
+
+        if !didSave {
+            onboardingSyncError = "No hem pogut sincronitzar les dades. Comprova la connexió i torna-ho a provar."
+        }
+
+        return didSave
     }
 }
 
