@@ -111,12 +111,7 @@ struct ActivationCarouselView: View {
                 accentColor: .orange
             )
         case 1:
-            InformationPage(
-                systemImage: "lock.shield.fill",
-                title: "Respectem la teva privacitat",
-                message: "En els propers passos et demanarem permís per accedir a determinada informació, sempre amb l’objectiu d’oferir-te el millor servei. Després podràs gestionar aquests permisos des del menú de configuració del teu iPhone.",
-                accentColor: .purple
-            )
+            PrivacyPage()
         case 2:
             ProfilePage(
                 nickname: $nickname,
@@ -346,6 +341,46 @@ private struct InformationPage: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 120)
+        }
+    }
+}
+
+private struct PrivacyPage: View {
+    private let privacyURL = URL(string: "https://healthysleep.toha.cat/privacy/ca/")
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Spacer(minLength: 80)
+
+            Image(systemName: "lock.shield.fill")
+                .font(.system(size: 62, weight: .semibold))
+                .foregroundStyle(.purple)
+                .frame(width: 132, height: 132)
+                .background(.purple.opacity(0.18))
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+
+            Text("Respectem la teva privacitat")
+                .font(.largeTitle.bold())
+                .foregroundStyle(.white)
+
+            Text("En els propers passos et demanarem permís per accedir a determinada informació, sempre amb l’objectiu d’oferir-te el millor servei. Després podràs gestionar aquests permisos des del menú de configuració del teu iPhone.")
+                .font(.title3)
+                .foregroundStyle(.white.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let privacyURL {
+                Link(destination: privacyURL) {
+                    Label("Llegir la política de privacitat", systemImage: "arrow.up.right.square")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+            }
+
+            Spacer(minLength: 80)
         }
     }
 }
