@@ -16,6 +16,8 @@ struct SleepClockSelector: View {
   @State private var lastHapticState: Bool = false
   
   private let clockSize: CGFloat = 320
+  private let canvasSize: CGFloat = 384
+  private let hourLabelRadius: CGFloat = 176
   private let handleSize: CGFloat = 32
   
   var body: some View {
@@ -34,7 +36,7 @@ struct SleepClockSelector: View {
           Text("\(hour)")
             .font(.caption2)
             .foregroundColor(.gray)
-            .position(getPosition(for: hourAngle(hour: hour), radius: clockSize / 2 + 26))
+            .position(getPosition(for: hourAngle(hour: hour), radius: hourLabelRadius))
         }
       }
       
@@ -72,7 +74,7 @@ struct SleepClockSelector: View {
           updateColorAndFeedback()
         })
     }
-    .frame(width: clockSize, height: clockSize + 40)
+    .frame(width: canvasSize, height: canvasSize)
     .onAppear(perform: updateColorAndFeedback)
   }
   
@@ -133,11 +135,11 @@ struct SleepClockSelector: View {
   private func getPosition(for angle: Angle, radius: CGFloat) -> CGPoint {
     let r = radius
     let rad = angle.radians - .pi / 2
-    return CGPoint(x: clockSize / 2 + CGFloat(cos(rad)) * r, y: clockSize / 2 + CGFloat(sin(rad)) * r)
+    return CGPoint(x: canvasSize / 2 + CGFloat(cos(rad)) * r, y: canvasSize / 2 + CGFloat(sin(rad)) * r)
   }
   
   private func date(from point: CGPoint) -> Date {
-    let center = CGPoint(x: clockSize / 2, y: clockSize / 2)
+    let center = CGPoint(x: canvasSize / 2, y: canvasSize / 2)
     let dx = point.x - center.x
     let dy = point.y - center.y
     let angle = atan2(dy, dx) + .pi / 2
