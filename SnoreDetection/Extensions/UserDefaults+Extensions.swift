@@ -13,6 +13,8 @@ extension UserDefaults {
     static let userName = "userName"
     static let userEmail = "userEmail"
     static let isLoggedIn = "isLoggedIn"
+    static let anonymousUserId = "anonymousUserId"
+    static let hasCompletedOnboarding = "hasCompletedOnboarding"
   }
   
   var userId: String? {
@@ -34,11 +36,28 @@ extension UserDefaults {
     get { bool(forKey: Keys.isLoggedIn) }
     set { set(newValue, forKey: Keys.isLoggedIn) }
   }
+
+  var anonymousUserId: String {
+    if let storedValue = string(forKey: Keys.anonymousUserId) {
+      return storedValue
+    }
+
+    let newValue = UUID().uuidString
+    set(newValue, forKey: Keys.anonymousUserId)
+    return newValue
+  }
+
+  var hasCompletedOnboarding: Bool {
+    get { bool(forKey: Keys.hasCompletedOnboarding) }
+    set { set(newValue, forKey: Keys.hasCompletedOnboarding) }
+  }
   
   func clearUserData() {
     removeObject(forKey: Keys.userId)
     removeObject(forKey: Keys.userName)
     removeObject(forKey: Keys.userEmail)
     removeObject(forKey: Keys.isLoggedIn)
+    removeObject(forKey: Keys.anonymousUserId)
+    removeObject(forKey: Keys.hasCompletedOnboarding)
   }
 }

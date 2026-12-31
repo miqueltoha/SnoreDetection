@@ -19,19 +19,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         Messaging.messaging().delegate = self
 
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-            if let error {
-                print("❌ Error demanant permisos de notificacions: \(error.localizedDescription)")
-                return
-            }
-
-            print("🔔 Permís de notificacions: \(granted ? "concedit" : "denegat")")
-
-            DispatchQueue.main.async {
-                application.registerForRemoteNotifications()
-            }
-        }
-
         return true
     }
 
@@ -85,6 +72,7 @@ struct SnoreDetectionApp: App {
     @StateObject private var soundCatalogService = SoundCatalogService()
     @StateObject private var soundPlaybackManager = SoundPlaybackManager()
     @StateObject private var firebaseAuthService = FirebaseAuthService()
+    @StateObject private var subscriptionManager = SubscriptionManager()
     @StateObject var toastManager = ToastManager()
     let persistenceController = PersistenceController.shared
 
@@ -104,6 +92,7 @@ struct SnoreDetectionApp: App {
                 .environmentObject(soundCatalogService)
                 .environmentObject(soundPlaybackManager)
                 .environmentObject(firebaseAuthService)
+                .environmentObject(subscriptionManager)
                 .environmentObject(toastManager)
                 .task {
                     await firebaseAuthService.signInAndSyncDebugProfile()

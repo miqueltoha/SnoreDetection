@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 import UserNotifications
 
 @MainActor
@@ -14,18 +15,19 @@ class PushNotificationManager: ObservableObject {
 
     init() {}
 
-    func requestLocalNotificationAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-            if let error {
-                print("Error demanant permis de notificacions: \(error.localizedDescription)")
-                return
+    func requestLocalNotificationAuthorization() async -> Bool {
+        do {
+            let result = try await UNUserNotificationCenter.current().requestAuthorization(
+                options: [.alert, .sound, .badge]
+            )
+            print(result ? "Permís concedit per notificacions locals" : "Permís denegat per notificacions locals")
+            if result {
+                UIApplication.shared.registerForRemoteNotifications()
             }
-
-            if granted {
-                print("Permis concedit per notificacions locals")
-            } else {
-                print("Permis denegat per notificacions locals")
-            }
+            return result
+        } catch {
+            print("Error demanant permís de notificacions: \(error.localizedDescription)")
+            return false
         }
     }
 

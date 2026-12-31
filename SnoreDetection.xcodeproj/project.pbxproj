@@ -53,6 +53,7 @@
 		C1CBD1D830E57F8D00F06DE4 /* FirebaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1D730E57F8D00F06DE4 /* FirebaseAuthService.swift */; };
 		C1CBD1DA30E5807400F06DE4 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = C1CBD1D930E5807400F06DE4 /* FirebaseAuth */; };
 		C1CBD1DC30E5887300F06DE4 /* ActivationCarouselView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1DB30E5887300F06DE4 /* ActivationCarouselView.swift */; };
+		C1CBD1DE30E65AB900F06DE4 /* SubscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CBD1DD30E65AB900F06DE4 /* SubscriptionManager.swift */; };
 		C1DCA2052D8C1EE80006A46C /* SleepSessionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DCA2042D8C1EE80006A46C /* SleepSessionDetailView.swift */; };
 		C1E241D830DFC614002820E4 /* SnoreCloudBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E241D730DFC614002820E4 /* SnoreCloudBanner.swift */; };
 		C1E241DA30DFCBC0002820E4 /* SoundCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E241D930DFCBC0002820E4 /* SoundCategory.swift */; };
@@ -164,6 +165,7 @@
 		C1CBD1D530E57E4A00F06DE4 /* FirestoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreService.swift; sourceTree = "<group>"; };
 		C1CBD1D730E57F8D00F06DE4 /* FirebaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseAuthService.swift; sourceTree = "<group>"; };
 		C1CBD1DB30E5887300F06DE4 /* ActivationCarouselView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivationCarouselView.swift; sourceTree = "<group>"; };
+		C1CBD1DD30E65AB900F06DE4 /* SubscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionManager.swift; sourceTree = "<group>"; };
 		C1DCA2042D8C1EE80006A46C /* SleepSessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepSessionDetailView.swift; sourceTree = "<group>"; };
 		C1E241D730DFC614002820E4 /* SnoreCloudBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoreCloudBanner.swift; sourceTree = "<group>"; };
 		C1E241D930DFCBC0002820E4 /* SoundCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundCategory.swift; sourceTree = "<group>"; };
@@ -334,6 +336,7 @@
 				C1CBD1BA30E4224F00F06DE4 /* SoundPlaybackManager.swift */,
 				C1CBD1D530E57E4A00F06DE4 /* FirestoreService.swift */,
 				C1CBD1D730E57F8D00F06DE4 /* FirebaseAuthService.swift */,
+				C1CBD1DD30E65AB900F06DE4 /* SubscriptionManager.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -657,6 +660,7 @@
 				C1E241FE30E116BA002820E4 /* HealthKitManager.swift in Sources */,
 				C1A98B722D8AEFB100188959 /* SleepPahseEntity+Extensions.swift in Sources */,
 				C1927F662DAED0620057249A /* SoundSampleRecorderView.swift in Sources */,
+				C1CBD1DE30E65AB900F06DE4 /* SubscriptionManager.swift in Sources */,
 				C1E2422030E1747C002820E4 /* LocationWeatherManager.swift in Sources */,
 				C1FBF9BE2D889DBB00AAC9CF /* SettingsView.swift in Sources */,
 				C1AA1DD72D8EEB4300B523A2 /* TrackingViewModel.swift in Sources */,

@@ -12,7 +12,7 @@ struct ContentView: View {
   @EnvironmentObject var sleepDataManager: SleepDataManager
   @EnvironmentObject var toastManager: ToastManager
   @State private var showAvatar = true // 🔹 Estat per mostrar l'avatar inicialment
-  @State private var hasCompletedActivationThisEntry = false
+  @State private var hasCompletedOnboarding = UserDefaults.standard.hasCompletedOnboarding
   
   var body: some View {
     VStack {
@@ -27,23 +27,19 @@ struct ContentView: View {
             }
           }
       } else {
-        if appState.isLoggedIn {
-          if hasCompletedActivationThisEntry {
-            TrackingView()
-              .transition(.move(edge: .trailing).combined(with: .opacity))
-              .environmentObject(sleepDataManager)
-              .environmentObject(toastManager)
-          } else {
-            ActivationCarouselView {
-              withAnimation {
-                hasCompletedActivationThisEntry = true
-              }
-            }
+        if hasCompletedOnboarding {
+          TrackingView()
             .transition(.move(edge: .trailing).combined(with: .opacity))
-          }
+            .environmentObject(sleepDataManager)
+            .environmentObject(toastManager)
         } else {
-          LoginView()
-            .transition(.move(edge: .leading).combined(with: .opacity))
+          ActivationCarouselView {
+            withAnimation {
+              UserDefaults.standard.hasCompletedOnboarding = true
+              hasCompletedOnboarding = true
+            }
+          }
+          .transition(.move(edge: .trailing).combined(with: .opacity))
         }
       }
     }
@@ -56,7 +52,7 @@ struct ContentView: View {
     }
     .onChange(of: appState.isLoggedIn) { isLoggedIn in
       if !isLoggedIn {
-        hasCompletedActivationThisEntry = false
+        hasCompletedOnboarding = UserDefaults.standard.hasCompletedOnboarding
       }
     }
   }
