@@ -43,13 +43,6 @@ struct TrackingView: View {
                     Label("Configuració", systemImage: "gear")
                 }
                 .tag(4)
-
-            ProfileView()
-                .tabItem {
-                    Label("Perfil", systemImage: "person.fill")
-                }
-                .tag(5)
-                .environmentObject(trackingViewModel)
         }
         .animation(.easeInOut(duration: 0.3), value: selectedTab)
         .onReceive(trackingViewModel.$shouldStopTracking) { shouldStop in

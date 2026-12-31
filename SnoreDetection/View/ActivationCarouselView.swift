@@ -346,7 +346,9 @@ private struct InformationPage: View {
 }
 
 private struct PrivacyPage: View {
-    private let privacyURL = URL(string: "https://healthysleep.toha.cat/privacy/ca/")
+    private var privacyURL: URL? {
+        PrivacyPolicyURL.current
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {

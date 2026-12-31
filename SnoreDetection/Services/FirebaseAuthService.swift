@@ -65,6 +65,42 @@ final class FirebaseAuthService: ObservableObject {
         await firestoreService.updateSession(userId: userId, subscription: subscription)
     }
 
+    func updateProfile(profile: [String: Any]) async -> Bool {
+        if userId == nil {
+            await signInAndSyncDebugProfile()
+        }
+
+        guard let userId else {
+            print("❌ No s'ha pogut actualitzar el perfil: falta l'usuari anònim")
+            return false
+        }
+
+        return await firestoreService.updateProfile(userId: userId, profile: profile)
+    }
+
+    func deleteAccount() async -> Bool {
+        guard let user = Auth.auth().currentUser else {
+            return true
+        }
+
+        let didDeleteFirestoreData = await firestoreService.deleteUser(userId: user.uid)
+        guard didDeleteFirestoreData else {
+            return false
+        }
+
+        do {
+            try await user.delete()
+            try Auth.auth().signOut()
+            userId = nil
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            print("❌ Error eliminant el compte anònim: \(error.localizedDescription)")
+            return false
+        }
+    }
+
     func saveOnboarding(
         profile: [String: Any],
         permissions: [String: Any],

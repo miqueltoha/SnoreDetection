@@ -70,6 +70,42 @@ final class FirestoreService {
         }
     }
 
+    func deleteUser(userId: String) async -> Bool {
+        do {
+            let devices = try await db.collection("users")
+                .document(userId)
+                .collection("devices")
+                .getDocuments()
+
+            for device in devices.documents {
+                try await device.reference.delete()
+            }
+
+            try await db.collection("users").document(userId).delete()
+            print("✅ Dades de l’usuari eliminades de Firestore: users/\(userId)")
+            return true
+        } catch {
+            print("❌ Error eliminant l’usuari de Firestore: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    func updateProfile(userId: String, profile: [String: Any]) async -> Bool {
+        let data: [String: Any] = [
+            "profile": profile,
+            "lastActiveAt": FieldValue.serverTimestamp()
+        ]
+
+        do {
+            try await db.collection("users").document(userId).setData(data, merge: true)
+            print("✅ Perfil actualitzat a Firestore: users/\(userId)")
+            return true
+        } catch {
+            print("❌ Error actualitzant el perfil a Firestore: \(error.localizedDescription)")
+            return false
+        }
+    }
+
     func saveOnboarding(
         userId: String,
         profile: [String: Any],

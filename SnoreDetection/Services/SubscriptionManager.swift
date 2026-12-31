@@ -86,6 +86,22 @@ final class SubscriptionManager: ObservableObject {
         }
     }
 
+    func restorePurchases() async -> Bool {
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+
+        do {
+            try await AppStore.sync()
+            await refreshEntitlement()
+            return true
+        } catch {
+            errorMessage = "No s’han pogut restaurar les compres."
+            print("❌ Error restaurant compres: \(error.localizedDescription)")
+            return false
+        }
+    }
+
     func refreshEntitlement() async {
         var currentSubscription: Transaction?
 
